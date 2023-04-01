@@ -28,6 +28,16 @@ def _dist(p1, p2, d):
     return util.astar_dist(p1, p2) * config.DIST_MATRIX_UNKNOWN_PATH_LEN_MUL
 
 
+def floyd_warshall(dist_matrix):
+    node_count = len(dist_matrix)
+    for k in range(node_count):
+        for i in range(node_count):
+            for j in range(node_count):
+                if dist_matrix[i][j] == -1 or dist_matrix[i][j] > dist_matrix[i][k] + dist_matrix[k][j]:
+                    dist_matrix[i][j] = dist_matrix[i][k] + dist_matrix[k][j]
+    return dist_matrix
+
+
 def distance_matrix(data, blockmap):
     chest_count = len(data)
 
@@ -97,5 +107,4 @@ def distance_matrix(data, blockmap):
     with open("dist_data.json", "w") as f:
         json.dump({str(k1): {str(k2): v2 for k2, v2 in v1.items()} for k1, v1 in dist_dict.items()}, f, indent=4)
 
-    # TODO run djikstra for -1 dists
-    return [[_dist(p1, p2, dist_dict[p1][p2]) for p2 in data] for p1 in data]
+    return floyd_warshall([[_dist(p1, p2, dist_dict[p1][p2]) for p2 in data] for p1 in data])
