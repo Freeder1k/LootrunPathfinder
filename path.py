@@ -9,6 +9,7 @@ import blockmap
 import config
 import dist_matrix
 import fast_astar
+import heuristics
 import util
 
 
@@ -23,7 +24,7 @@ def _split(start, end, segments):
 
 def _get_path(p1, p2, blockmap1, i):
     path = None
-    p_len = util.astar_dist(p1, p2)
+    p_len = heuristics.astar_dist(p1, p2)
 
     pfinder = fast_astar.AstarTask(p1, True, blockmap1, task_id=i)
     path_dict = pfinder.run(config.LOOTRUN_PATH_TIMEOUT, p2)
