@@ -76,7 +76,7 @@ def distance_matrix(data, blockmap):
                 dist_dict[p1][p2] = dists[p2]
                 if p2 in dist_dict \
                         and not (p1 in dist_dict[p2] and (dist_dict[p2][p1] < dists[p2] and dist_dict[p2] != -1)) \
-                        and fast_astar.is_reversible(dists[p2]):
+                        and fast_astar.is_reversible(p2):
                     dist_dict[p2][p1] = dists[p2]
                 c += 1
 

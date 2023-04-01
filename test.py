@@ -13,8 +13,8 @@ def astar_test():
 
     p1 = (1431, 144, -980)
     p2 = (1426, 120, -991)
-    p3 = (547, 87, -565)
-    p4 = (553, 75, -509)
+    p4 = (547, 87, -565)
+    p3 = (553, 75, -509)
 
     util.log("Running A*...")
     # pfinder = fast_astar.AstarTask(p1, True, blockmap1)
@@ -23,7 +23,7 @@ def astar_test():
 
     # print(pfinder.get_dist(p2))
     # print(path)
-    print(path._get_path(p1, p2, blockmap1, 0))
+    print(path._get_path(p3, p4, blockmap1, 0))
 
 
 if __name__ == "__main__":

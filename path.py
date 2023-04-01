@@ -38,10 +38,10 @@ def _get_path(p1, p2, blockmap1, i):
         if path is None:
             p_len = util.dist(p1, p2) * 10
             path = _split(p1, p2, int(p_len // 200))
-            util.dlog("using split for", i, ":", p_len, path)
+            util.dlog("using split for", i, ":", p_len)
         else:
             p_len = pfinder.get_dist(p1)
-            util.dlog("using reverse for", i, ":", p_len, path)
+            util.dlog("using reverse for", i, ":", p_len)
     else:
         p_len = pfinder.get_dist(p2)
 
