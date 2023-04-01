@@ -116,7 +116,7 @@ class AstarTask:
         # TODO automatically set timed out with extra thread and just check
         if int(time.time()) > self._timeout_time:
             self._timed_out = True
-            util.log("Timeout for path from", self._start, "to", self._next_goal, "ID:", self._id)
+            util.dlog("Timeout for path from", self._start, "to", self._next_goal, "ID:", self._id)
             return True
         return n == self._next_goal
 

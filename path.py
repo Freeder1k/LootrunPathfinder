@@ -102,7 +102,7 @@ def main():
     for i in range(8):
         proc_list.append(
             pool.apply_async(solve_tsp_local_search, args=[distance_matrix],
-                             kwds={"x0": permutations2[int(i // 2)][0], "perturbation_scheme": "ps2"}))
+                             kwds={"x0": permutations2[int(i)][0], "perturbation_scheme": "ps2"}))
     permutations3 = [p.get() for p in proc_list]
     min3 = min(permutations3, key=lambda t: t[1])
     util.log("Distances:", [t[1] for t in permutations3])
@@ -127,8 +127,8 @@ def main():
 
     with open("permutations.json", "w") as f:
         json.dump(
-            {"p1": {d: p for p, d in permutations1}, "p2": {d: p for p, d in permutations2},
-             "p3": {d: p for p, d in permutations3}, "p4": {d: p for p, d in permutations4}},
+            {"p1": {int(d): p for p, d in permutations1}, "p2": {int(d): p for p, d in permutations2},
+             "p3": {int(d): p for p, d in permutations3}, "p4": {int(d): p for p, d in permutations4}},
             f, indent=4)
 
     input("Press enter to continue...")
