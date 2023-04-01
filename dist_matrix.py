@@ -57,7 +57,9 @@ def distance_matrix(data, blockmap):
         p1 = data[i]
         if p1 not in dist_dict:
             dist_dict[p1] = {}
-        norm_dists = [(j, util.astar_dist(p1, data[j])) for j in range(len(data))]
+
+        #norm_dists = [(j, util.astar_dist(p1, data[j])) for j in range(len(data))]
+        norm_dists = [(j, fast_astar.static_h(p1, data[j])) for j in range(len(data))]
         sorted_dists = sorted(norm_dists, key=lambda tup: tup[1])
         goals = [data[j] for j, d in sorted_dists[0:min(len(sorted_dists), 20)]
                  if not (data[j] in dist_dict[p1])  # or dist_dict[p1][data[j]] == -1

@@ -251,3 +251,27 @@ def is_reversible(path):
         if node in teleports and teleports[node] not in teleports:
             return False
     return True
+
+
+def static_h(p1, p2):
+    teleport_dists = {}
+    queue = PriorityQueue()
+    for tp in teleports:
+        queue.put(tp, util.astar_dist(teleports[tp], p2))
+
+    while not queue.empty():
+        curr_d, curr_tp = queue.pop_prio()
+        curr_tp_to = teleports[curr_tp]
+        for tp, d in teleport_dists.items():
+            if d < curr_d:
+                tp_dist = util.astar_dist(curr_tp_to, tp)
+                curr_d = min(curr_d, tp_dist + d)
+        teleport_dists[curr_tp] = curr_d
+        # TODO redo pq for every tp??
+
+    dist = util.astar_dist(p1, p2)
+    for tp, d in teleport_dists.items():
+        if d < dist:
+            tp_dist = util.astar_dist(p1, tp)
+            dist = min(dist, tp_dist + d)
+    return dist
