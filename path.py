@@ -72,7 +72,7 @@ def main():
     util.log("Storing blockmap...")
     blockmap1.store()
 
-    input("pause")
+    input("Press enter to continue...")
 
     pool = Pool(processes=4)
     util.log("Calculating first TSP permutation (simulated annealing)...")
@@ -91,7 +91,7 @@ def main():
     for i in range(8):
         proc_list.append(
             pool.apply_async(solve_tsp_local_search, args=[distance_matrix],
-                             kwds={"x0": permutations1[int(i//2)][0], "perturbation_scheme": "ps3"}))
+                             kwds={"x0": permutations1[int(i // 2)][0], "perturbation_scheme": "ps4"}))
     permutations2 = [p.get() for p in proc_list]
     min2 = min(permutations2, key=lambda t: t[1])
     util.log("Distances:", [t[1] for t in permutations2])
@@ -102,19 +102,36 @@ def main():
     for i in range(8):
         proc_list.append(
             pool.apply_async(solve_tsp_local_search, args=[distance_matrix],
-                             kwds={"x0": permutations2[i][0], "perturbation_scheme": "ps6"}))
+                             kwds={"x0": permutations2[int(i // 2)][0], "perturbation_scheme": "ps2"}))
     permutations3 = [p.get() for p in proc_list]
     min3 = min(permutations3, key=lambda t: t[1])
     util.log("Distances:", [t[1] for t in permutations3])
     util.log("Min distance: ", min3[1] / 10)
 
+    util.log("Calculating fourth TSP permutation (local search)...")
+    proc_list = []
+    for i in range(8):
+        proc_list.append(
+            pool.apply_async(solve_tsp_local_search, args=[distance_matrix],
+                             kwds={"x0": permutations3[i][0], "perturbation_scheme": "ps6"}))
+    permutations4 = [p.get() for p in proc_list]
+    min4 = min(permutations4, key=lambda t: t[1])
+    util.log("Distances:", [t[1] for t in permutations4])
+    util.log("Min distance: ", min4[1] / 10)
+
     pool.close()
     pool.join()
 
-    permutation, dist = min((min1, min2, min3), key=lambda t: t[1])
+    permutation, dist = min((min1, min3, min4), key=lambda t: t[1])
     print(permutation, dist)
 
-    input("pause")
+    with open("permutations.json", "w") as f:
+        json.dump(
+            {"p1": {d: p for p, d in permutations1}, "p2": {d: p for p, d in permutations2},
+             "p3": {d: p for p, d in permutations3}, "p4": {d: p for p, d in permutations4}},
+            f, indent=4)
+
+    input("Press enter to continue...")
 
     util.log("Calculating lootrun path...")
     point_data = []

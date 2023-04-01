@@ -11,8 +11,8 @@ def astar_test():
     blockmap1.read()
     util.log(blockmap1.chunkCount(), "chunks loaded")
 
-    p1 = (1431, 144, -980)
-    p2 = (1426, 120, -991)
+    p1 = (982, 73, -678)
+    p2 = (982, 73, -678)
     p4 = (547, 87, -565)
     p3 = (553, 75, -509)
 
@@ -23,7 +23,7 @@ def astar_test():
 
     # print(pfinder.get_dist(p2))
     # print(path)
-    print(path._get_path(p3, p4, blockmap1, 0))
+    print(path._get_path(p1, p2, blockmap1, 0))
 
 
 if __name__ == "__main__":
