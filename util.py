@@ -27,7 +27,7 @@ def log(*args):
     print("\r[" + datetime.now().strftime("%H:%M:%S") + "]", *args)
     if config.LOG_FILE:
         with open(config.LOG_FILE_NAME, 'a') as f:
-            print("\r[" + datetime.now().strftime("%H:%M:%S") + "]", *args, file=f)
+            print("[" + datetime.now().strftime("%H:%M:%S") + "]", *args, file=f)
 
 
 def dlog(*args):
@@ -35,4 +35,4 @@ def dlog(*args):
         print("\r[" + datetime.now().strftime("%H:%M:%S") + "] (DEBUG)", *args)
         if config.LOG_FILE:
             with open(config.LOG_FILE_NAME, 'a') as f:
-                print("\r[" + datetime.now().strftime("%H:%M:%S") + "] (DEBUG)", *args, file=f)
+                print("[" + datetime.now().strftime("%H:%M:%S") + "] (DEBUG)", *args, file=f)

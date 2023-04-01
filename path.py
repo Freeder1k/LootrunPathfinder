@@ -58,6 +58,9 @@ def main():
     with open(file, 'r') as f:
         data = [(int(c['x']), int(c['y']), int(c['z'])) for c in json.load(f)['chests']]
 
+    util.log("===================================================================================================")
+    util.log("===================================================================================================")
+
     util.log("Reading saved blockmap...")
     blockmap1 = blockmap.Blockmap(400, -1175, 1500, -180)
     blockmap1.read()
