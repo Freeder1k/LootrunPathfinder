@@ -1,8 +1,9 @@
 import math
+import os
+import time
 from datetime import datetime
 
 import config
-
 
 def dist(p1, p2):
     """Calculate the distance between to n-dimensional points."""
@@ -24,8 +25,14 @@ def astar_dist(p1, p2):
 
 def log(*args):
     print("\r[" + datetime.now().strftime("%H:%M:%S") + "]", *args)
+    if config.LOG_FILE:
+        with open(config.LOG_FILE_NAME, 'a') as f:
+            print("\r[" + datetime.now().strftime("%H:%M:%S") + "]", *args, file=f)
 
 
 def dlog(*args):
     if config.DEBUG:
         print("\r[" + datetime.now().strftime("%H:%M:%S") + "] (DEBUG)", *args)
+        if config.LOG_FILE:
+            with open(config.LOG_FILE_NAME, 'a') as f:
+                print("\r[" + datetime.now().strftime("%H:%M:%S") + "] (DEBUG)", *args, file=f)

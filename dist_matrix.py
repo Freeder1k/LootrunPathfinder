@@ -49,7 +49,9 @@ def distance_matrix(data, blockmap):
         norm_dists = [(j, util.astar_dist(p1, data[j])) for j in range(len(data))]
         sorted_dists = sorted(norm_dists, key=lambda tup: tup[1])
         goals = [data[j] for j, d in sorted_dists[0:min(len(sorted_dists), 20)]
-                 if not (data[j] in dist_dict and p1 in dist_dict[data[j]]) or dist_dict[data[j]][p1] == -1]
+                 if not (data[j] in dist_dict and p1 in dist_dict[data[j]])  # or dist_dict[data[j]][p1] == -1
+                 ]
+        print(goals)
         if len(goals) > 0:
             procs[p1] = pool.apply_async(_dist_calc, args=(data, i, blockmap, goals))
         else:
@@ -61,7 +63,6 @@ def distance_matrix(data, blockmap):
         if p1 not in procs:
             continue
         p = procs[p1]
-        c = 0
 
         dists = p.get()
         util.log("Finished calculating distances for chest", i, p1)
@@ -74,11 +75,10 @@ def distance_matrix(data, blockmap):
                     dist_dict[p1][p2] = -1
             else:
                 dist_dict[p1][p2] = dists[p2]
-                if p2 in dist_dict \
-                        and not (p1 in dist_dict[p2] and (dist_dict[p2][p1] < dists[p2] and dist_dict[p2] != -1)) \
+                if p2 in dist_dict and p1 in dist_dict[p2] \
+                        and (dist_dict[p2][p1] > dists[p2] or dist_dict[p2] == -1) \
                         and fast_astar.is_reversible(p2):
                     dist_dict[p2][p1] = dists[p2]
-                c += 1
 
         if blockmap.chunkCount() > 10 + chunk_count:
             util.log("Storing", (blockmap.chunkCount() - chunk_count), "chunks...")
@@ -89,7 +89,7 @@ def distance_matrix(data, blockmap):
             chunk_count = blockmap.chunkCount()
 
         # util.log("Storing distance matrix...")
-        if c > 0:
+        if len(dists) > 0:
             with open("dist_data.json", "w") as f:
                 json.dump({str(k1): {str(k2): v2 for k2, v2 in v1.items()} for k1, v1 in dist_dict.items()}, f,
                           indent=4)

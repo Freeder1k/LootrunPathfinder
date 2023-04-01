@@ -58,9 +58,8 @@ def main():
     with open(file, 'r') as f:
         data = [(int(c['x']), int(c['y']), int(c['z'])) for c in json.load(f)['chests']]
 
-    blockmap1 = blockmap.Blockmap(400, -1175, 1500, -180)
-
     util.log("Reading saved blockmap...")
+    blockmap1 = blockmap.Blockmap(400, -1175, 1500, -180)
     blockmap1.read()
     util.log(blockmap1.chunkCount(), "chunks loaded")
 
