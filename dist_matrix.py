@@ -51,7 +51,6 @@ def distance_matrix(data, blockmap):
         goals = [data[j] for j, d in sorted_dists[0:min(len(sorted_dists), 20)]
                  if not (data[j] in dist_dict and p1 in dist_dict[data[j]])  # or dist_dict[data[j]][p1] == -1
                  ]
-        print(goals)
         if len(goals) > 0:
             procs[p1] = pool.apply_async(_dist_calc, args=(data, i, blockmap, goals))
         else:
