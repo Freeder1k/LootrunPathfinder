@@ -103,8 +103,9 @@ def distance_matrix(data, blockmap):
                 json.dump({str(k1): {str(k2): v2 for k2, v2 in v1.items()} for k1, v1 in dist_dict.items()}, f,
                           indent=4)
 
-    util.log("Storing final distance matrix...")
+    util.log("Storing final distance data...")
     with open("dist_data.json", "w") as f:
         json.dump({str(k1): {str(k2): v2 for k2, v2 in v1.items()} for k1, v1 in dist_dict.items()}, f, indent=4)
 
+    util.log("Calculating final distance matrix...")
     return floyd_warshall([[_dist(p1, p2, dist_dict[p1][p2]) for p2 in data] for p1 in data])
