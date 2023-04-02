@@ -68,8 +68,9 @@ def distance_matrix(data, blockmap):
             dist_dict[p1] = {}
         norm_dists = [(j, heuristics.h(p1, data[j], teleport_dists=tp_heuristics[data[j]])) for j in range(len(data))]
         sorted_dists = sorted(norm_dists, key=lambda tup: tup[1])
-        goals = [data[j] for j, d in sorted_dists[0:min(len(sorted_dists), 20)]
-                 if not (data[j] in dist_dict[p1])  # or dist_dict[p1][data[j]] == -1
+        goals = [data[j] for j, d in sorted_dists[0:min(len(sorted_dists), config.DIST_MAX_PATH_CALCULATIONS)]
+                 if not (data[j] in dist_dict[p1])
+                 or (config.DIST_MATRIX_RECALCULATE_UNKOWN_PATHS and dist_dict[p1][data[j]] == -1)
                  ]
         if len(goals) > 0:
             procs[p1] = pool.apply_async(_dist_calc, args=(data, i, blockmap, goals))
