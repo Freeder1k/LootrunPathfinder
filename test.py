@@ -11,7 +11,7 @@ def astar_test():
     blockmap1.read()
     util.log(blockmap1.chunkCount(), "chunks loaded")
 
-    p1 = (982, 73, -678)
+    p1 = (959, 96, -1149)
     p2 = (982, 73, -678)
     p4 = (547, 87, -565)
     p3 = (553, 75, -509)

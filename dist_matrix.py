@@ -11,16 +11,24 @@ import util
 
 
 def _dist_calc(data, i, blockmap, goals):
+    # TODO create a new blockmap instead of copying once that is made thread safe
     p1 = data[i]
 
-    pfinder = fast_astar.AstarTask(p1, False, blockmap, task_id=i)
+    pfinder = fast_astar.AstarTask(p1, True, blockmap, task_id=i)
 
     util.log("Running first A* iteration for chest", i, p1)
     pfinder.run(config.DIST_MATRIX_CHEST_PRIMARY_TIMEOUT, *goals)
     util.log("Running second A* iteration for chest", i, p1)
     pfinder.run(config.DIST_MATRIX_CHEST_SECONDARY_TIMEOUT, *goals)
 
-    return {p2: pfinder.get_dist(p2) for p2 in data}
+    paths = {}
+    for p2 in data:
+        path = pfinder.get_path(p2)
+        if path is not None:
+            paths[p2] = path
+
+    # TODO precalculate reversibility since that is the only thing we need paths for
+    return {p2: pfinder.get_dist(p2) for p2 in data}, paths
 
 
 def _dist(p1, p2, d):
@@ -41,8 +49,6 @@ def floyd_warshall(dist_matrix):
 
 
 def distance_matrix(data, blockmap):
-    chest_count = len(data)
-
     dist_dict = {}
 
     if os.path.exists("dist_data.json"):
@@ -83,20 +89,17 @@ def distance_matrix(data, blockmap):
             continue
         p = procs[p1]
 
-        dists = p.get()
+        dists, paths = p.get()
         util.log("Finished calculating distances for chest", i, p1)
 
         for p2 in data:
             if p2 not in dists or dists[p2] == -1:
-                if p2 in dist_dict and p1 in dist_dict[p2]:
-                    dist_dict[p1][p2] = dist_dict[p2][p1]
-                else:
-                    dist_dict[p1][p2] = -1
+                dist_dict[p1][p2] = -1
             else:
                 dist_dict[p1][p2] = dists[p2]
-                if p2 in dist_dict and p1 in dist_dict[p2] \
-                        and (dist_dict[p2][p1] > dists[p2] or dist_dict[p2] == -1) \
-                        and fast_astar.is_reversible(p2):
+                if p2 in dist_dict and p2 in paths \
+                        and (p1 not in dist_dict[p2] or (dist_dict[p2][p1] > dists[p2] or dist_dict[p2][p1] == -1)) \
+                        and fast_astar.is_reversible(paths[p2]):
                     dist_dict[p2][p1] = dists[p2]
 
         if blockmap.chunkCount() > 10 + chunk_count:

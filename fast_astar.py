@@ -156,8 +156,30 @@ class AstarTask:
             return self._dists[goal]
         return -1
 
+    def get_path(self, goal):
+        if self._include_path and goal in self._scanned:
+            path = []
+            current = goal
+            while current != self._start:
+                path.append(current)
+                if current in self._parents:
+                    current = self._parents[current]
+                else:
+                    util.log("Backtrace from", goal, "to", self._start, "failed. ID:", self._id)
+                    return None
+            path.append(self._start)
+            if not self._backwards_path:
+                path.reverse()
+            return path
+        else:
+            return None
+
 
 def is_reversible(path):
+    """
+    Note: since this is a static method it only works for forward paths. If you want to run this with a backwards
+    path reverse that path first.
+    """
     for node in path:
         if node in teleports and teleports[node] not in teleports:
             return False
