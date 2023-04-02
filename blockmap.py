@@ -9,6 +9,9 @@ from ast import literal_eval as make_tuple
 import anvil
 import numpy as np
 
+import util
+
+
 # TODO make thread/multiprocess safe!!
 
 class Blockmap:
@@ -38,7 +41,7 @@ class Blockmap:
                 self.regions[chunk_region] = anvil.Region.from_file(
                     'regions/r.' + str(chunk_region[0]) + '.' + str(chunk_region[1]) + '.mca')
             except FileNotFoundError:
-                print("Region (" + str(chunk_region[0]) + ", " + str(chunk_region[1]) + ") not found!")
+                util.log("Region (" + str(chunk_region[0]) + ", " + str(chunk_region[1]) + ") not found!")
                 self.regions[chunk_region] = None
 
         if self.regions[chunk_region] == None:
@@ -49,7 +52,7 @@ class Blockmap:
         try:
             chunk = anvil.Chunk.from_region(self.regions[chunk_region], curr_chunk_rel[0], curr_chunk_rel[1])
         except anvil.errors.ChunkNotFound:
-            print("Chunk (" + str(chunk_x) + ", " + str(chunk_z) + ") not found!")
+            util.log("Chunk (" + str(chunk_x) + ", " + str(chunk_z) + ") not found!")
             return
 
         sys.stdout.write("\rReading chunk (" + str(chunk_x) + ", " + str(chunk_z) + ")")
