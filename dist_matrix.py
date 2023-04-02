@@ -68,12 +68,18 @@ def distance_matrix(data, blockmap):
         if len(goals) > 0:
             procs[p1] = pool.apply_async(_dist_calc, args=(data, i, blockmap, goals))
         else:
-            util.log("Finished calculating distances for chest", i, p1)
+            util.log("No distance calculations needed for chest", i, p1)
 
     pool.close()
     for i in range(len(data)):
         p1 = data[i]
         if p1 not in procs:
+            for p2 in data:
+                if p2 not in dist_dict[p1]:
+                    if p2 in dist_dict and p1 in dist_dict[p2]:
+                        dist_dict[p1][p2] = dist_dict[p2][p1]
+                    else:
+                        dist_dict[p1][p2] = -1
             continue
         p = procs[p1]
 
