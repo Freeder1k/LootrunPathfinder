@@ -9,7 +9,7 @@ from ast import literal_eval as make_tuple
 import anvil
 import numpy as np
 
-# TODO make thread safe?
+# TODO make thread/multiprocess safe!!
 
 class Blockmap:
     def __init__(self, minx, minz, maxx, maxz):
