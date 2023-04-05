@@ -55,7 +55,7 @@ class Blockmap:
             util.log("Chunk (" + str(chunk_x) + ", " + str(chunk_z) + ") not found!")
             return
 
-        sys.stdout.write("\rReading chunk (" + str(chunk_x) + ", " + str(chunk_z) + ")")
+        sys.stdout.write("\rReading chunk.py (" + str(chunk_x) + ", " + str(chunk_z) + ")")
 
         threads = []
         for y in range(256):
@@ -125,17 +125,17 @@ class Blockmap:
 
 
 def chunk_reg(x, z):
-    """Get the coordinates of the chunk in the region file"""
+    """Get the coordinates of the chunk.py in the region file"""
     return (x & 31, z & 31)
 
 
 def region_pos(x, z):
-    """Get the region of a chunk"""
+    """Get the region of a chunk.py"""
     return (x >> 5, z >> 5)
 
 
 def chunkPos(x, z):
-    """Get the chunk coordinates of a normal coordinate"""
+    """Get the chunk.py coordinates of a normal coordinate"""
     return (math.floor(x / 16), math.floor(z / 16))
 
 

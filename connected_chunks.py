@@ -79,7 +79,7 @@ def calculate_connected_chunks(blockmap1):
     total = len(chunks)
     print(total)
     for chunk in chunks:
-        # print("chunk:", chunk)
+        # print("chunk.py:", chunk.py)
         sys.stdout.write("\r" + str(100 * i / total) + "%")
         i += 1
         for y in range(16):

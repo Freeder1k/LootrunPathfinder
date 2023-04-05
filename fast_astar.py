@@ -50,7 +50,7 @@ class AstarTask:
         return n == self._next_goal
 
     def _get_neighbors(self, n):
-        # TODO chunk skipping maybe
+        # TODO chunk.py skipping maybe
         x, y, z = n
         neighbors = []
 

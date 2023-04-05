@@ -1,0 +1,194 @@
+"""
+Stripped down version of https://github.com/Intergalactyc/anvil-new/blob/master/anvil/chunk.py
+"""
+import concurrent.futures
+from typing import Union, Generator
+
+from anvil import Region
+from anvil.errors import ChunkNotFound, OutOfBoundsCoordinates
+from bitarray import frozenbitarray
+from nbt import nbt
+
+import config
+import util
+
+passable_blocks = ("minecraft:air", "minecraft:chest")
+
+
+class Section:
+    __slots__ = '_blocks'
+
+    def __init__(self, nbt_data: nbt.NBTFile | None):
+        self._blocks = self._init_blocks(nbt_data)
+
+    def _init_blocks(self, nbt_data: nbt.NBTFile | None):
+        if nbt_data is None:
+            return None
+        return frozenbitarray(self._data_generator(nbt_data))
+
+    def is_passable(self, x, y, z):
+        if self._blocks is None:
+            return False
+        return self._blocks[y * 16 * 16 + z * 16 + x]
+
+    @staticmethod
+    def _data_generator(nbt_data: nbt.NBTFile) -> Generator[bool]:
+        """
+        Returns a generator that checks the passability of every block in the section
+
+        Parameters
+        ----------
+        nbt_data
+            A section NBT tag.
+
+        Yields
+        ------
+        :class:`bool`
+        """
+        index = 0
+
+        states = nbt_data['block_states']['data'].value
+        palette = nbt_data['block_states']['palette']
+
+        bits = max((len(palette) - 1).bit_length(), 4)
+
+        state = index // (64 // bits)
+
+        data = states[state]
+        if data < 0:
+            data += 2 ** 64
+
+        bits_mask = 2 ** bits - 1
+
+        offset = index % (64 // bits) * bits
+
+        data_len = 64 - offset
+        data >>= offset
+
+        while index < 4096:
+            if data_len < bits:
+                state += 1
+                new_data = states[state]
+                if new_data < 0:
+                    new_data += 2 ** 64
+                data = new_data
+                data_len = 64
+
+            palette_id = data & bits_mask
+            yield palette[palette_id]['Name'].value in passable_blocks
+
+            index += 1
+            data >>= bits
+            data_len -= bits
+
+    @classmethod
+    def from_chunk(cls, chunk: nbt.NBTFile, y):
+        if y < 0 or y > 16:
+            raise OutOfBoundsCoordinates(f'Y ({y!r}) must be in range of 0 to 15')
+
+        section = None
+
+        try:
+            for s in chunk["sections"]:
+                if s['Y'].value == y:
+                    section = s
+        except KeyError:
+            util.dlog("[ERROR] Key error for section", chunk['xPos'], y, chunk['zPos'])
+            return None
+
+        if section is None or 'block_states' not in section:
+            util.dlog("[ERROR] Section", chunk['xPos'], y, chunk['zPos'], "invalid")
+            return impassable_section
+
+        if 'data' not in section['block_states']:
+            if section['block_states']['palette'][0] in passable_blocks:
+                return passable_section
+            else:
+                return impassable_section
+
+        return cls(section)
+
+
+class FilledSection(Section):
+    __slots__ = ('_blocks', 'passable')
+
+    def __init__(self, passable: bool):
+        super().__init__(None)
+        self.passable = passable
+
+    def is_passable(self, x, y, z):
+        return self.passable
+
+
+passable_section = FilledSection(True)
+impassable_section = FilledSection(False)
+
+
+class Chunk:
+    """
+    Represents a chunk from a ``.mca`` file.
+
+    Note that this is read only.
+
+    Attributes
+    ----------
+    sections: :class:`tuple[Section]`
+        Chunk's sections
+    """
+    __slots__ = 'sections'
+
+    def __init__(self, nbt_data: nbt.NBTFile):
+        if config.MULTITHREAD_CHUNKLOADING:
+            with concurrent.futures.ThreadPoolExecutor() as executor:
+                futures = [executor.submit(Section.from_chunk, (nbt_data, y)) for y in range(16)]
+                self.sections = tuple(f.result() for f in futures)
+        else:
+            self.sections = tuple(Section.from_chunk(nbt_data, y) for y in range(16))
+
+    def get_section(self, y: int) -> Section:
+        """
+        Returns the section at given y index
+
+        Parameters
+        ----------
+        y
+            Section Y index
+
+        Raises
+        ------
+        anvil.OutOfBoundsCoordinates
+            If Y is not in range of -4 to 19
+        """
+        if y < 0 or y > 16:
+            raise OutOfBoundsCoordinates(f'Y ({y!r}) must be in range of 0 to 15')
+
+        return self.sections[y]
+
+    def is_passable(self, x, y, z):
+        return self.sections[y >> 4].is_passable(x & 15, y & 15, z & 15)
+
+    @classmethod
+    def from_region(cls, region: Union[str, Region], chunk_x: int, chunk_z: int):
+        """
+        Creates a new chunk from region and the chunk's X and Z
+
+        Parameters
+        ----------
+        region
+            Either a :class:`anvil.Region` or a region file name (like ``r.0.0.mca``)
+        chunk_x
+            x relative position of the chunk in the region
+        chunk_z
+            z relative position of the chunk in the region
+
+        Raises
+        ----------
+        anvil.ChunkNotFound
+            If a chunk is outside this region or hasn't been generated yet
+        """
+        if isinstance(region, str):
+            region = Region.from_file(region)
+        nbt_data = region.chunk_data(chunk_x, chunk_z)
+        if nbt_data is None:
+            raise ChunkNotFound(f'Could not find chunk ({chunk_x}, {chunk_z})')
+        return cls(nbt_data)

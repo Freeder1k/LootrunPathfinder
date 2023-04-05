@@ -10,6 +10,7 @@ LOOTRUN_PATH_TIMEOUT: Final = 120
 DEBUG = True
 LOG_FILE: Final = True
 LOG_FILE_NAME: Final = "pfinder.log"
+MULTITHREAD_CHUNKLOADING = True
 teleports = {
     (839, 42, -721): (877, 83, -818),
     (742, 145, -924): (740, 145, -924),
