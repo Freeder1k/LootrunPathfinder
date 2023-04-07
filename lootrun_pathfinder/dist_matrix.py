@@ -31,10 +31,9 @@ def _dist_calc(data, i, goals):
     return {p2: pfinder.get_dist(p2) for p2 in data}, paths
 
 
-def _dist(p1, p2, d):
+def _dist(d):
     if d >= 0:
         return d
-    # return util.astar_dist(p1, p2) * config.DIST_MATRIX_UNKNOWN_PATH_LEN_MUL
     return 10000000000000000
 
 
@@ -120,4 +119,4 @@ def distance_matrix(data, block_map):
         json.dump({str(k1): {str(k2): v2 for k2, v2 in v1.items()} for k1, v1 in dist_dict.items()}, f, indent=4)
 
     util.log("Calculating final distance matrix...")
-    return floyd_warshall([[_dist(p1, p2, dist_dict[p1][p2]) for p2 in data] for p1 in data])
+    return floyd_warshall([[_dist(dist_dict[p1][p2]) for p2 in data] for p1 in data])

@@ -29,7 +29,7 @@ def astar_test():
 
     # print(pfinder.get_dist(p2))
     # print(path)
-    print(path._get_path(p1, p2, blockmap1, 0))
+    print(path._single_path(p1, p2, blockmap1, 0))
 
 
 def blockmap_test():

@@ -1,0 +1,69 @@
+from multiprocessing import Pool
+
+import blockmap
+import util
+import fast_astar
+import config
+
+
+def _split(start, end, segments):
+    if segments == 0:
+        return []
+    x_delta = (end[0] - start[0]) / float(segments)
+    y_delta = (end[1] - start[1]) / float(segments)
+    z_delta = (end[2] - start[2]) / float(segments)
+    return [(start[0] + i * x_delta, start[1] + i * y_delta, start[2] + i * z_delta) for i in range(segments)]
+
+
+def _single_path(p1, p2, i):
+    path = None
+
+    pfinder = fast_astar.AstarTask(p1, True, blockmap.block_map, task_id=i)
+    path_dict = pfinder.run(config.LOOTRUN_PATH_TIMEOUT, p2)
+    if p2 in path_dict:
+        path = path_dict[p2]
+    if path is None:
+        # Try the other way
+        pfinder = fast_astar.AstarTask(p2, True, blockmap.block_map, task_id=i, backwards_path=True)
+        path_dict = pfinder.run(config.LOOTRUN_PATH_TIMEOUT, p1)
+        if p1 in path_dict:
+            path = path_dict[p1]
+        if path is None:
+            p_len = util.dist(p1, p2) * 10
+            path = _split(p1, p2, int(p_len // 200))
+            util.dlog("using split for", i, ":", p_len / 10)
+        else:
+            p_len = pfinder.get_dist(p1)
+            util.dlog("using reverse for", i, ":", p_len / 10)
+    else:
+        p_len = pfinder.get_dist(p2)
+
+    util.log("Calculated path from chest", i, p1, "to", p2, "dist:", p_len / 10)
+    if path is None:
+        util.log("Path from chest", i, p1, "to", p2, "is empty!")
+        path = []
+    return path, p_len
+
+
+def calculate_path(block_map, data, permutation):
+    util.log("Calculating lootrun path...")
+    point_data = []
+    total_dist = 0
+    pool = Pool(processes=4, initializer=blockmap.mp_init_worker,
+                initargs=(block_map.minx, block_map.minz, block_map.maxx, block_map.maxz, block_map.lock))
+    proc_list = []
+    for i in range(len(data) - 1):
+        proc_list.append(
+            pool.apply_async(_single_path, args=(data[permutation[i]], data[permutation[i + 1]], i)))
+
+    proc_list.append(
+        pool.apply_async(_single_path, args=(data[permutation[-1]], data[permutation[0]], len(data) - 1)))
+
+    pool.close()
+    pool.join()
+    for p in proc_list:
+        (path, p_len) = p.get()
+        point_data += path
+        total_dist += p_len
+
+    return point_data, total_dist
