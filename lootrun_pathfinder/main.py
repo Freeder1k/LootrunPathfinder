@@ -7,7 +7,7 @@ import blockmap
 import dist_matrix
 import tsp
 import util
-from lootrun_pathfinder import pathing
+import pathing
 
 
 def main():
