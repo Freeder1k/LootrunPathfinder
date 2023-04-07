@@ -9,7 +9,7 @@ import anvil
 from anvil.errors import ChunkNotFound
 
 import util
-from lootrun_pathfinder.chunk import Chunk
+from chunk import Chunk
 
 
 class Blockmap:
