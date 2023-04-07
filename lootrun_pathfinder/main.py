@@ -28,7 +28,7 @@ def calculate_best_permutation(distance_matrix):
     for i in range(4):
         proc_list.append(
             pool.apply_async(solve_tsp_simulated_annealing, args=(distance_matrix,),
-                             kwds={"alpha": 0.9, "perturbation_scheme": "ps6"}))
+                             kwds={"alpha": 0.99, "perturbation_scheme": "ps6"}))
     permutations1 = [p.get() for p in proc_list]
     min1 = min(permutations1, key=lambda t: t[1])
     util.log("Distances:", [t[1] for t in permutations1])

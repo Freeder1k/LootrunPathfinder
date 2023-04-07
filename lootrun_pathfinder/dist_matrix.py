@@ -51,8 +51,8 @@ def floyd_warshall(dist_matrix):
 def distance_matrix(data, block_map):
     dist_dict = {}
 
-    if os.path.exists("../data/other/dist_data.json"):
-        with open("../data/other/dist_data.json", "r") as f:
+    if os.path.exists("../data/dist_data.json"):
+        with open("../data/dist_data.json", "r") as f:
             dist_dict = {make_tuple(k1): {make_tuple(k2): v2 for k2, v2 in v1.items()}
                          for k1, v1 in json.load(f).items()}
 
@@ -111,12 +111,12 @@ def distance_matrix(data, block_map):
 
         # util.log("Storing distance matrix...")
         if len(dists) > 0:
-            with open("../data/other/dist_data.json", "w") as f:
+            with open("../data/dist_data.json", "w") as f:
                 json.dump({str(k1): {str(k2): v2 for k2, v2 in v1.items()} for k1, v1 in dist_dict.items()}, f,
                           indent=4)
 
     util.log("Storing final distance data...")
-    with open("../data/other/dist_data.json", "w") as f:
+    with open("../data/dist_data.json", "w") as f:
         json.dump({str(k1): {str(k2): v2 for k2, v2 in v1.items()} for k1, v1 in dist_dict.items()}, f, indent=4)
 
     util.log("Calculating final distance matrix...")
