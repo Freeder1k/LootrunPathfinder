@@ -30,7 +30,7 @@ class _ChunkPFinder(AStar):
     def is_air(self, node):
         # block = block_info.get_block(node[0], node[1], node[2])
         # return (block == 'air') or (block == 'chest')
-        return self.blockmap1.isPassable(node[0], node[1], node[2])
+        return self.blockmap1.is_passable(node[0], node[1], node[2])
 
     def heuristic_cost_estimate(self, n1, n2):
         """computes the 'direct' distance between two (x,y,z) tuples"""
@@ -87,9 +87,9 @@ def calculate_connected_chunks(blockmap1):
             section = (x, y, z)
             center = get_center((x, y, z))
             chunk_dists[section] = {}
-            if blockmap1.isPassable(*center):
+            if blockmap1.is_passable(*center):
                 for n in [(x - 1, y, z), (x + 1, y, z), (x, y - 1, z), (x, y + 1, z), (x, y, z - 1), (x, y, z + 1)]:
-                    if blockmap1.isPassable(*get_center(n)):
+                    if blockmap1.is_passable(*get_center(n)):
                         if n in chunk_dists:
                             if section in chunk_dists[n]:
                                 chunk_dists[section][n] = chunk_dists[n][section]
@@ -111,5 +111,5 @@ def calculate_connected_chunks(blockmap1):
 
 
 blockmap1 = blockmap.Blockmap(400, -1175, 1500, -180)
-blockmap1.read()
+blockmap1.load()
 calculate_connected_chunks(blockmap1)

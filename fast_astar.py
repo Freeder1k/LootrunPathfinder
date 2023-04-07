@@ -11,7 +11,7 @@ T = TypeVar("T")
 
 
 class AstarTask:
-    def __init__(self, start, include_path, blockmap, task_id=0, backwards_path=False):
+    def __init__(self, start, include_path, block_map, task_id=0, backwards_path=False):
         self._start = start
         self._timeout_time = 0
         self._timed_out = False
@@ -24,7 +24,7 @@ class AstarTask:
         self._parents = {start: None}
         self._min_pos = tuple([x - config.MAX_ASTAR_SEARCH_RADIUS for x in start])
         self._max_pos = tuple([x + config.MAX_ASTAR_SEARCH_RADIUS for x in start])
-        self._blockmap = blockmap
+        self._blockmap = block_map
         self._close_teleport_dists = {}
         self._id = task_id
         self._backwards_path = backwards_path
@@ -57,17 +57,17 @@ class AstarTask:
         cardinal = ((x + 1, y, z), (x, y, z + 1), (x - 1, y, z), (x, y, z - 1))
         cardinal_incl = [False, False, False, False]
         for i in range(4):
-            if not self._too_far(cardinal[i]) and self._blockmap.isPassable(*cardinal[i]):
+            if not self._too_far(cardinal[i]) and self._blockmap.is_passable(*cardinal[i]):
                 neighbors.append((cardinal[i], 10))
                 cardinal_incl[i] = True
 
         corners = ((x + 1, y, z - 1), (x + 1, y, z + 1), (x - 1, y, z + 1), (x - 1, y, z - 1))
         for i in range(4):
-            if cardinal_incl[i - 1] and cardinal_incl[i] and self._blockmap.isPassable(*corners[i]):
+            if cardinal_incl[i - 1] and cardinal_incl[i] and self._blockmap.is_passable(*corners[i]):
                 neighbors.append((corners[i], 14))
 
         for y_node in ((x, y - 1, z), (x, y + 1, z)):
-            if not self._too_far(y_node) and self._blockmap.isPassable(*y_node):
+            if not self._too_far(y_node) and self._blockmap.is_passable(*y_node):
                 neighbors.append((y_node, 10))
 
         if n in self._close_teleports:

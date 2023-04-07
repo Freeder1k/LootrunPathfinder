@@ -2,7 +2,7 @@
 Stripped down version of https://github.com/Intergalactyc/anvil-new/blob/master/anvil/chunk.py
 """
 import concurrent.futures
-from typing import Union, Generator
+from typing import Union, Generator, Final
 
 from anvil import Region
 from anvil.errors import ChunkNotFound, OutOfBoundsCoordinates
@@ -12,19 +12,16 @@ from nbt import nbt
 import config
 import util
 
-passable_blocks = ("minecraft:air", "minecraft:chest")
-
 
 class Section:
     __slots__ = '_blocks'
 
     def __init__(self, nbt_data: nbt.NBTFile | None):
-        self._blocks = self._init_blocks(nbt_data)
-
-    def _init_blocks(self, nbt_data: nbt.NBTFile | None):
         if nbt_data is None:
-            return None
-        return frozenbitarray(self._data_generator(nbt_data))
+            self._blocks = None
+        else:
+            self._blocks = frozenbitarray(self._data_generator(nbt_data))
+            assert len(self._blocks) == 4096
 
     def is_passable(self, x, y, z):
         if self._blocks is None:
@@ -32,7 +29,7 @@ class Section:
         return self._blocks[y * 16 * 16 + z * 16 + x]
 
     @staticmethod
-    def _data_generator(nbt_data: nbt.NBTFile) -> Generator[bool]:
+    def _data_generator(nbt_data: nbt.NBTFile) -> Generator[bool, None, None]:
         """
         Returns a generator that checks the passability of every block in the section
 
@@ -75,7 +72,7 @@ class Section:
                 data_len = 64
 
             palette_id = data & bits_mask
-            yield palette[palette_id]['Name'].value in passable_blocks
+            yield palette[palette_id]['Name'].value in config.PASSABLE_BLOCKS
 
             index += 1
             data >>= bits
@@ -101,7 +98,7 @@ class Section:
             return impassable_section
 
         if 'data' not in section['block_states']:
-            if section['block_states']['palette'][0] in passable_blocks:
+            if section['block_states']['palette'][0] in config.PASSABLE_BLOCKS:
                 return passable_section
             else:
                 return impassable_section
@@ -120,8 +117,8 @@ class FilledSection(Section):
         return self.passable
 
 
-passable_section = FilledSection(True)
-impassable_section = FilledSection(False)
+passable_section: Final = FilledSection(True)
+impassable_section: Final = FilledSection(False)
 
 
 class Chunk:
@@ -140,7 +137,7 @@ class Chunk:
     def __init__(self, nbt_data: nbt.NBTFile):
         if config.MULTITHREAD_CHUNKLOADING:
             with concurrent.futures.ThreadPoolExecutor() as executor:
-                futures = [executor.submit(Section.from_chunk, (nbt_data, y)) for y in range(16)]
+                futures = [executor.submit(Section.from_chunk, nbt_data, y) for y in range(16)]
                 self.sections = tuple(f.result() for f in futures)
         else:
             self.sections = tuple(Section.from_chunk(nbt_data, y) for y in range(16))

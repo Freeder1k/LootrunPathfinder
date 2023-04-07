@@ -8,13 +8,13 @@ import config
 import fast_astar
 import heuristics
 import util
+import blockmap
 
 
-def _dist_calc(data, i, blockmap, goals):
-    # TODO create a new blockmap instead of copying once that is made thread safe
+def _dist_calc(data, i, goals):
     p1 = data[i]
 
-    pfinder = fast_astar.AstarTask(p1, True, blockmap, task_id=i)
+    pfinder = fast_astar.AstarTask(p1, True, blockmap.block_map, task_id=i)
 
     util.log("Running first A* iteration for chest", i, p1)
     pfinder.run(config.DIST_MATRIX_CHEST_PRIMARY_TIMEOUT, *goals)
@@ -27,7 +27,7 @@ def _dist_calc(data, i, blockmap, goals):
         if path is not None:
             paths[p2] = path
 
-    # TODO precalculate reversibility since that is the only thing we need paths for
+    # TODO precalculate reversibility so we dont need to return the entire path
     return {p2: pfinder.get_dist(p2) for p2 in data}, paths
 
 
@@ -48,7 +48,7 @@ def floyd_warshall(dist_matrix):
     return dist_matrix
 
 
-def distance_matrix(data, blockmap):
+def distance_matrix(data, block_map):
     dist_dict = {}
 
     if os.path.exists("dist_data.json"):
@@ -56,11 +56,12 @@ def distance_matrix(data, blockmap):
             dist_dict = {make_tuple(k1): {make_tuple(k2): v2 for k2, v2 in v1.items()}
                          for k1, v1 in json.load(f).items()}
 
-    chunk_count = blockmap.chunkCount()
+    chunk_count = block_map.chunkCount()
 
     tp_heuristics = {p: heuristics.calculate_teleport_heuristics(p, config.teleports) for p in data}
 
-    pool = Pool(processes=4)
+    pool = Pool(processes=4, initializer=blockmap.mp_init_worker,
+                initargs=(block_map.minx, block_map.minz, block_map.maxx, block_map.maxz, block_map.lock))
     procs = {}
     for i in range(len(data)):
         p1 = data[i]
@@ -73,7 +74,7 @@ def distance_matrix(data, blockmap):
                  or (config.DIST_MATRIX_RECALCULATE_UNKOWN_PATHS and dist_dict[p1][data[j]] == -1)
                  ]
         if len(goals) > 0:
-            procs[p1] = pool.apply_async(_dist_calc, args=(data, i, blockmap, goals))
+            procs[p1] = pool.apply_async(_dist_calc, args=(data, i, goals))
         else:
             util.log("No distance calculations needed for chest", i, p1)
 
@@ -83,10 +84,7 @@ def distance_matrix(data, blockmap):
         if p1 not in procs:
             for p2 in data:
                 if p2 not in dist_dict[p1]:
-                    if p2 in dist_dict and p1 in dist_dict[p2]:
-                        dist_dict[p1][p2] = dist_dict[p2][p1]
-                    else:
-                        dist_dict[p1][p2] = -1
+                    dist_dict[p1][p2] = -1
             continue
         p = procs[p1]
 
@@ -103,13 +101,13 @@ def distance_matrix(data, blockmap):
                         and fast_astar.is_reversible(paths[p2]):
                     dist_dict[p2][p1] = dists[p2]
 
-        if blockmap.chunkCount() > 10 + chunk_count:
-            util.log("Storing", (blockmap.chunkCount() - chunk_count), "chunks...")
+        if block_map.chunkCount() > 10 + chunk_count:
+            util.log("Storing", (block_map.chunkCount() - chunk_count), "chunks...")
             start = time.time()
-            blockmap.store()
+            block_map.store()
             end = time.time()
             util.log("Store time:" + str(end - start) + "s")
-            chunk_count = blockmap.chunkCount()
+            chunk_count = block_map.chunkCount()
 
         # util.log("Storing distance matrix...")
         if len(dists) > 0:

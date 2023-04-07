@@ -1,3 +1,4 @@
+import gc
 import math
 from datetime import datetime
 
@@ -12,6 +13,7 @@ def dist(p1, p2):
     return math.hypot(*dp)
 
 
+# TODO locks
 def log(*args):
     print("\r[" + datetime.now().strftime("%H:%M:%S") + "]", *args)
     if config.LOG_FILE:
@@ -25,3 +27,15 @@ def dlog(*args):
         if config.LOG_FILE:
             with open(config.LOG_FILE_NAME, 'a') as f:
                 print("[" + datetime.now().strftime("%H:%M:%S") + "] (DEBUG)", *args, file=f)
+
+
+class NoGC:
+    """
+    Temporarily disable the garbage collector
+    """
+
+    def __enter__(self):
+        gc.enable()
+
+    def __exit__(self, *args):
+        gc.disable()
