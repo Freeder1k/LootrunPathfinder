@@ -31,7 +31,7 @@ class Blockmap:
         if chunk_region not in self._regions:
             try:
                 self._regions[chunk_region] = anvil.Region.from_file(
-                    'regions/r.' + str(chunk_region[0]) + '.' + str(chunk_region[1]) + '.mca')
+                    '../data/regions/r.' + str(chunk_region[0]) + '.' + str(chunk_region[1]) + '.mca')
             except FileNotFoundError:
                 util.log("Region (" + str(chunk_region[0]) + ", " + str(chunk_region[1]) + ") not found!")
                 self._regions[chunk_region] = None
