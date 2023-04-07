@@ -1,0 +1,41 @@
+import gc
+import math
+from datetime import datetime
+
+import config
+
+
+def dist(p1, p2):
+    """Calculate the distance between to n-dimensional points."""
+    if len(p1) != len(p2):
+        return -1
+    dp = [p2[i] - p1[i] for i in range(len(p1))]
+    return math.hypot(*dp)
+
+
+# TODO locks
+def log(*args):
+    print("\r[" + datetime.now().strftime("%H:%M:%S") + "]", *args)
+    if config.LOG_FILE:
+        with open(config.LOG_FILE_NAME, 'a') as f:
+            print("[" + datetime.now().strftime("%H:%M:%S") + "]", *args, file=f)
+
+
+def dlog(*args):
+    if config.DEBUG:
+        print("\r[" + datetime.now().strftime("%H:%M:%S") + "] (DEBUG)", *args)
+        if config.LOG_FILE:
+            with open(config.LOG_FILE_NAME, 'a') as f:
+                print("[" + datetime.now().strftime("%H:%M:%S") + "] (DEBUG)", *args, file=f)
+
+
+class NoGC:
+    """
+    Temporarily disable the garbage collector
+    """
+
+    def __enter__(self):
+        gc.enable()
+
+    def __exit__(self, *args):
+        gc.disable()
