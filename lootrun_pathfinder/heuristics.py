@@ -36,7 +36,7 @@ def calculate_teleport_heuristics(goal: T, teleport_dict: dict[T: T]):
 def h(p1, p2, teleport_dict: dict[T: T] = None, teleport_dists=None):
     if teleport_dists is None:
         if teleport_dict is None:
-            teleport_dict = config.teleports
+            teleport_dict = config.TELEPORTS
         teleport_dists = calculate_teleport_heuristics(p2, teleport_dict)
 
     dist = astar_dist(p1, p2)

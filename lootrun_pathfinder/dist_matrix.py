@@ -4,15 +4,16 @@ import time
 from ast import literal_eval as make_tuple
 from multiprocessing import Pool
 
+import blockmap
 import config
 import fast_astar
 import heuristics
 import util
-import blockmap
 
 
 def _dist_calc(data, i, goals):
     p1 = data[i]
+    chunk_count = blockmap.block_map.chunkCount()
 
     pfinder = fast_astar.AstarTask(p1, True, blockmap.block_map, task_id=i)
 
@@ -26,6 +27,13 @@ def _dist_calc(data, i, goals):
         path = pfinder.get_path(p2)
         if path is not None:
             paths[p2] = path
+
+    if blockmap.block_map.chunkCount() > 10 + chunk_count:
+        util.log("Storing", (blockmap.block_map.chunkCount() - chunk_count()), "chunks...")
+        start = time.time()
+        blockmap.block_map.store()
+        end = time.time()
+        util.log("Store time:" + str(end - start) + "s")
 
     # TODO precalculate reversibility so we dont need to return the entire path
     return {p2: pfinder.get_dist(p2) for p2 in data}, paths
@@ -57,7 +65,7 @@ def distance_matrix(data, block_map):
 
     chunk_count = block_map.chunkCount()
 
-    tp_heuristics = {p: heuristics.calculate_teleport_heuristics(p, config.teleports) for p in data}
+    tp_heuristics = {p: heuristics.calculate_teleport_heuristics(p, config.TELEPORTS) for p in data}
 
     pool = Pool(processes=4, initializer=blockmap.mp_init_worker,
                 initargs=(block_map.minx, block_map.minz, block_map.maxx, block_map.maxz, block_map.lock))
@@ -99,14 +107,6 @@ def distance_matrix(data, block_map):
                         and (p1 not in dist_dict[p2] or (dist_dict[p2][p1] > dists[p2] or dist_dict[p2][p1] == -1)) \
                         and fast_astar.is_reversible(paths[p2]):
                     dist_dict[p2][p1] = dists[p2]
-
-        if block_map.chunkCount() > 10 + chunk_count:
-            util.log("Storing", (block_map.chunkCount() - chunk_count), "chunks...")
-            start = time.time()
-            block_map.store()
-            end = time.time()
-            util.log("Store time:" + str(end - start) + "s")
-            chunk_count = block_map.chunkCount()
 
         # util.log("Storing distance matrix...")
         if len(dists) > 0:

@@ -1,3 +1,4 @@
+import time
 from multiprocessing import Pool
 
 import blockmap
@@ -17,6 +18,7 @@ def _split(start, end, segments):
 
 def _single_path(p1, p2, i):
     path = None
+    chunk_count = blockmap.block_map.chunkCount()
 
     pfinder = fast_astar.AstarTask(p1, True, blockmap.block_map, task_id=i)
     path_dict = pfinder.run(config.LOOTRUN_PATH_TIMEOUT, p2)
@@ -42,6 +44,14 @@ def _single_path(p1, p2, i):
     if path is None:
         util.log("Path from chest", i, p1, "to", p2, "is empty!")
         path = []
+
+    if blockmap.block_map.chunkCount() > 10 + chunk_count:
+        util.log("Storing", (blockmap.block_map.chunkCount() - chunk_count()), "chunks...")
+        start = time.time()
+        blockmap.block_map.store()
+        end = time.time()
+        util.log("Store time:" + str(end - start) + "s")
+
     return path, p_len
 
 

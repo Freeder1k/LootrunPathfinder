@@ -4,7 +4,6 @@ from typing import TypeVar
 import config
 import heuristics
 import util
-from config import teleports
 from priority_queue import PriorityQueue
 
 T = TypeVar("T")
@@ -29,9 +28,9 @@ class AstarTask:
         self._id = task_id
         self._backwards_path = backwards_path
         if backwards_path:
-            self._close_teleports = {v: k for k, v in teleports.items() if not (self._too_far(k) or self._too_far(v))}
+            self._close_teleports = {v: k for k, v in config.TELEPORTS.items() if not (self._too_far(k) or self._too_far(v))}
         else:
-            self._close_teleports = {k: v for k, v in teleports.items() if not (self._too_far(k) or self._too_far(v))}
+            self._close_teleports = {k: v for k, v in config.TELEPORTS.items() if not (self._too_far(k) or self._too_far(v))}
 
     def _too_far(self, node):
         for i in range(3):
@@ -181,6 +180,6 @@ def is_reversible(path):
     path reverse that path first.
     """
     for node in path:
-        if node in teleports and teleports[node] not in teleports:
+        if node in config.TELEPORTS and config.TELEPORTS[node] not in config.TELEPORTS:
             return False
     return True

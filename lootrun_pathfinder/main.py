@@ -41,6 +41,9 @@ def main():
 
     point_data, total_dist = pathing.calculate_path(block_map, data, permutation)
 
+    util.log("Storing blockmap...")
+    block_map.store()
+
     util.log("Saving lootrun file...")
     points = [{"x": point_data[i][0] + 0.5, "y": point_data[i][1] + 0.5, "z": point_data[i][2] + 0.5} for i in
               range(len(point_data)) if point_data[i - 1] != point_data[i]]
