@@ -18,7 +18,7 @@ class AstarTask:
         self._next_nodes = PriorityQueue()
         self._next_nodes.put(start, 0)
         self._scanned = set()
-        self._dists = {start: 0}
+        self._dists = {start: 0}    # TODO save reversibility in here so we dont have to save the path for dist_matrix calculation
         self._include_path = include_path
         self._parents = {start: None}
         self._min_pos = tuple([x - config.MAX_ASTAR_SEARCH_RADIUS for x in start])
@@ -28,9 +28,11 @@ class AstarTask:
         self._id = task_id
         self._backwards_path = backwards_path
         if backwards_path:
-            self._close_teleports = {v: k for k, v in config.TELEPORTS.items() if not (self._too_far(k) or self._too_far(v))}
+            self._close_teleports = {v: k for k, v in config.TELEPORTS.items() if
+                                     not (self._too_far(k) or self._too_far(v))}
         else:
-            self._close_teleports = {k: v for k, v in config.TELEPORTS.items() if not (self._too_far(k) or self._too_far(v))}
+            self._close_teleports = {k: v for k, v in config.TELEPORTS.items() if
+                                     not (self._too_far(k) or self._too_far(v))}
 
     def _too_far(self, node):
         for i in range(3):
@@ -173,13 +175,8 @@ class AstarTask:
         else:
             return None
 
-
-def is_reversible(path):
-    """
-    Note: since this is a static method it only works for forward paths. If you want to run this with a backwards
-    path reverse that path first.
-    """
-    for node in path:
-        if node in config.TELEPORTS and config.TELEPORTS[node] not in config.TELEPORTS:
-            return False
-    return True
+    def is_reversible(self, path):
+        for node in path:
+            if node in self._close_teleports and self._close_teleports[node] not in self._close_teleports:
+                return False
+        return True

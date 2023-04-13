@@ -33,6 +33,7 @@ class Blockmap:
             util.elog("There is already a blockmap instance.")
         else:
             cls._INSTANCE = cls(lock)
+            cls._INSTANCE.load()
         return cls._INSTANCE
 
     @classmethod
@@ -60,7 +61,7 @@ class Blockmap:
 
         rel_pos = region_rel_chunk_pos(chunk_x, chunk_z)
 
-        sys.stdout.write("\rReading chunk.py (" + str(chunk_x) + ", " + str(chunk_z) + ")")
+        sys.stdout.write("\rReading chunk (" + str(chunk_x) + ", " + str(chunk_z) + ")")
         try:
             chunk = Chunk.from_region(self._regions[chunk_region], *rel_pos)
         except anvil.errors.ChunkNotFound:

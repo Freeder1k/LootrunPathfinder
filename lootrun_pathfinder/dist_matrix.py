@@ -42,7 +42,7 @@ def _dist_calc(data, i, goals):
         _chunk_count = block_map.chunkCount()
 
     # TODO precalculate reversibility so we dont need to return the entire path
-    return {p2: pfinder.get_dist(p2) for p2 in data}, paths
+    return {p2: (pfinder.get_dist(p2), p2 in paths and pfinder.is_reversible(paths[p2])) for p2 in data}
 
 
 def _dist(d):
@@ -99,17 +99,18 @@ def distance_matrix(data):
             continue
         p = procs[p1]
 
-        dists, paths = p.get()
+        dists = p.get()
+        print(dists)
         util.log("Finished calculating distances for chest", i, p1)
 
         for p2 in data:
-            if p2 not in dists or dists[p2] == -1:
+            if p2 not in dists or dists[p2][0] == -1:
                 dist_dict[p1][p2] = -1
             else:
-                dist_dict[p1][p2] = dists[p2]
-                if p2 in dist_dict and p2 in paths \
-                        and (p1 not in dist_dict[p2] or (dist_dict[p2][p1] > dists[p2] or dist_dict[p2][p1] == -1)) \
-                        and fast_astar.is_reversible(paths[p2]):
+                dist_dict[p1][p2] = dists[p2][0]
+                if p2 in dist_dict \
+                        and (p1 not in dist_dict[p2] or (dist_dict[p2][p1] > dists[p2][0] or dist_dict[p2][p1] == -1)) \
+                        and dists[p2][1]:
                     dist_dict[p2][p1] = dists[p2]
 
         # util.log("Storing distance matrix...")
@@ -117,6 +118,8 @@ def distance_matrix(data):
             with open("../data/dist_data.json", "w") as f:
                 json.dump({str(k1): {str(k2): v2 for k2, v2 in v1.items()} for k1, v1 in dist_dict.items()}, f,
                           indent=4)
+
+        input("cont")
 
     util.log("Storing final distance data...")
     with open("../data/dist_data.json", "w") as f:
