@@ -41,7 +41,6 @@ def _dist_calc(data, i, goals):
         util.log("Store time:" + str(end - start) + "s")
         _chunk_count = block_map.chunkCount()
 
-    # TODO precalculate reversibility so we dont need to return the entire path
     return {p2: (pfinder.get_dist(p2), p2 in paths and pfinder.is_reversible(paths[p2])) for p2 in data}
 
 
