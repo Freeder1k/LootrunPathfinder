@@ -4,18 +4,19 @@ import time
 from ast import literal_eval as make_tuple
 from multiprocessing import Pool
 
-import blockmap
 import config
 import fast_astar
 import heuristics
 import util
+from blockmap import Blockmap
 
 
 def _dist_calc(data, i, goals):
     p1 = data[i]
-    chunk_count = blockmap.block_map.chunkCount()
+    block_map = Blockmap.get_instance()
+    chunk_count = block_map.chunkCount()
 
-    pfinder = fast_astar.AstarTask(p1, True, blockmap.block_map, task_id=i)
+    pfinder = fast_astar.AstarTask(p1, True, block_map, task_id=i)
 
     util.log("Running first A* iteration for chest", i, p1)
     pfinder.run(config.DIST_MATRIX_CHEST_PRIMARY_TIMEOUT, *goals)
@@ -28,10 +29,10 @@ def _dist_calc(data, i, goals):
         if path is not None:
             paths[p2] = path
 
-    if blockmap.block_map.chunkCount() > 10 + chunk_count:
-        util.log("Storing", (blockmap.block_map.chunkCount() - chunk_count()), "chunks...")
+    if block_map.chunkCount() > 10 + chunk_count:
+        util.log("Storing", (block_map.chunkCount() - chunk_count), "chunks...")
         start = time.time()
-        blockmap.block_map.store()
+        block_map.store()
         end = time.time()
         util.log("Store time:" + str(end - start) + "s")
 
@@ -55,20 +56,19 @@ def floyd_warshall(dist_matrix):
     return dist_matrix
 
 
-def distance_matrix(data, block_map):
+def distance_matrix(data):
     dist_dict = {}
+    block_map = Blockmap.get_instance()
 
     if os.path.exists("../data/dist_data.json"):
         with open("../data/dist_data.json", "r") as f:
             dist_dict = {make_tuple(k1): {make_tuple(k2): v2 for k2, v2 in v1.items()}
                          for k1, v1 in json.load(f).items()}
 
-    chunk_count = block_map.chunkCount()
-
     tp_heuristics = {p: heuristics.calculate_teleport_heuristics(p, config.TELEPORTS) for p in data}
 
-    pool = Pool(processes=4, initializer=blockmap.mp_init_worker,
-                initargs=(block_map.minx, block_map.minz, block_map.maxx, block_map.maxz, block_map.lock))
+    pool = Pool(processes=4, initializer=Blockmap.init_instance,
+                initargs=(block_map.lock,))
     procs = {}
     for i in range(len(data)):
         p1 = data[i]

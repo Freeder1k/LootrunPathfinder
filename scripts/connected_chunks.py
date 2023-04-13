@@ -110,6 +110,6 @@ def calculate_connected_chunks(blockmap1):
                   indent=4)
 
 
-blockmap1 = blockmap.Blockmap(400, -1175, 1500, -180)
+blockmap1 = blockmap.Blockmap()
 blockmap1.load()
 calculate_connected_chunks(blockmap1)

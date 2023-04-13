@@ -1,13 +1,14 @@
 import json
 from datetime import datetime
+from multiprocessing import Lock
 
 import numpy as np
 
-import blockmap
 import dist_matrix
+import pathing
 import tsp
 import util
-import pathing
+from blockmap import Blockmap
 
 
 def main():
@@ -20,12 +21,12 @@ def main():
     util.log("===================================================================================================")
 
     util.log("Reading saved blockmap...")
-    block_map = blockmap.Blockmap(400, -1175, 1500, -180)
+    block_map = Blockmap.init_instance(Lock())
     block_map.load()
     util.log(block_map.chunkCount(), "chunks loaded")
 
     util.log("Calculating distances...")
-    distance_matrix = np.array(dist_matrix.distance_matrix(data, block_map))
+    distance_matrix = np.array(dist_matrix.distance_matrix(data))
     unknown_distances = [data[i] for i in range(len(distance_matrix[0])) if distance_matrix[0][i] == 10000000000000000]
     if len(unknown_distances) > 0:
         util.log("Couldn't calculate distances for chests:", unknown_distances)

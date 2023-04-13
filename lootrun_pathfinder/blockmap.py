@@ -1,24 +1,43 @@
 import _pickle as pickle
 import math
-import multiprocessing
 import os
 import sys
+from chunk import Chunk
 from multiprocessing import Lock
 
 import anvil
 from anvil.errors import ChunkNotFound
 
 import util
-from chunk import Chunk
 
 
 class Blockmap:
-    def __init__(self, minx, minz, maxx, maxz, lock=Lock()):
+    _INSTANCE = None
+
+    def __init__(self, lock):
+        """
+        This class supports singleton functionality (see method :func:`blockmap.Blockmap.get_instance`)
+        Parameters
+        ----------
+        lock
+        """
         self._regions = {}
         self._chunks = {}
-        self.minx, self.minz = (p * 16 for p in chunkPos(minx, minz))
-        self.maxx, self.maxz = ((p + 1) * 16 - 1 * 16 for p in chunkPos(maxx, maxz))
+        # self.minx, self.minz = (p * 16 for p in chunkPos(minx, minz))
+        # self.maxx, self.maxz = ((p + 1) * 16 - 1 * 16 for p in chunkPos(maxx, maxz))
         self.lock = lock
+
+    @classmethod
+    def init_instance(cls, lock: Lock):
+        if cls._INSTANCE is not None:
+            util.elog("There is already a blockmap instance.")
+        else:
+            cls._INSTANCE = cls(lock)
+        return cls._INSTANCE
+
+    @classmethod
+    def get_instance(cls):
+        return cls._INSTANCE
 
     def get_chunk(self, chunk_pos) -> Chunk | None:
         if chunk_pos in self._chunks:
@@ -58,28 +77,32 @@ class Blockmap:
         return self._chunks[chunk_pos]
 
     def is_passable(self, x, y, z):
-        if self.minx > x or x > self.maxx or 0 > y or y > 255 or self.minz > z or z > self.maxz:
+        # if self.minx > x or x > self.maxx or 0 > y or y > 255 or self.minz > z or z > self.maxz:
+        #    return False
+        if 0 > y or y > 255:
             return False
 
         chunk = self.load_chunk(chunkPos(x, z))
         return False if chunk is None else chunk.is_passable(x, y, z)
 
-    def _load_not_locked(self):
+    @staticmethod
+    def _get_stored_blockmap() -> dict:
         if os.path.exists("../data/blockmap.pkl"):
             with open("../data/blockmap.pkl", "rb") as fp:
                 with util.NoGC():
-                    self._chunks.update(pickle.load(fp))
+                    return pickle.load(fp)
 
     def load(self):
         with self.lock:
-            self._load_not_locked()
+            self._chunks.update(self._get_stored_blockmap())
 
     def store(self):
         with self.lock:
-            self._load_not_locked()
+            data = self._get_stored_blockmap()
+            data.update(self._chunks)
             with open("../data/blockmap.pkl", "wb") as fp:
                 with util.NoGC():
-                    pickle.dump(self._chunks, fp)
+                    pickle.dump(data, fp)
 
     def chunkCount(self):
         return sum(self._chunks[k] is not None for k in self._chunks)
@@ -101,8 +124,3 @@ def region_pos(x, z):
 def chunkPos(x, z):
     """Get the chunk.py coordinates of a normal coordinate"""
     return math.floor(x / 16), math.floor(z / 16)
-
-
-def mp_init_worker(minx, minz, maxx, maxz, lock: multiprocessing.Lock):
-    global block_map
-    block_map = Blockmap(minx, minz, maxx, maxz, lock)

@@ -11,7 +11,7 @@ import util
 
 
 def astar_test():
-    blockmap1 = blockmap.Blockmap(400, -1175, 1500, -180)
+    blockmap1 = blockmap.Blockmap()
 
     util.log("Reading saved blockmap...")
     blockmap1.load()
@@ -33,8 +33,8 @@ def astar_test():
 
 
 def blockmap_test():
-    blockmap1 = blockmap_old.Blockmap(400, -1175, 1500, -180)
-    blockmap2 = blockmap.Blockmap(400, -1175, 1500, -180)
+    blockmap1 = blockmap_old.Blockmap()
+    blockmap2 = blockmap.Blockmap()
 
     process = psutil.Process(os.getpid())
     print("Mem:", process.memory_info().rss)  # in bytes
@@ -64,8 +64,8 @@ def blockmap_test():
 
 
 def blockmap_test2():
-    blockmap1 = blockmap.Blockmap(400, -1175, 1500, -180)
-    blockmap2 = blockmap_old.Blockmap(400, -1175, 1500, -180)
+    blockmap1 = blockmap.Blockmap()
+    blockmap2 = blockmap_old.Blockmap()
     blockmap1.load()
 
     for chunk in blockmap1.chunks:
@@ -73,8 +73,8 @@ def blockmap_test2():
 
 
 def blockmap_test3():
-    blockmap1 = blockmap_old.Blockmap(400, -1175, 1500, -180)
-    blockmap2 = blockmap.Blockmap(400, -1175, 1500, -180)
+    blockmap1 = blockmap_old.Blockmap()
+    blockmap2 = blockmap.Blockmap()
     #blockmap1.load()
     blockmap2.load()
 

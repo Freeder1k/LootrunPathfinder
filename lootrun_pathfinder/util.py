@@ -29,6 +29,13 @@ def dlog(*args):
                 print("[" + datetime.now().strftime("%H:%M:%S") + "] (DEBUG)", *args, file=f)
 
 
+def elog(*args):
+    print("\r[" + datetime.now().strftime("%H:%M:%S") + "] (ERROR)", *args)
+    if config.LOG_FILE:
+        with open(config.LOG_FILE_NAME, 'a') as f:
+            print("[" + datetime.now().strftime("%H:%M:%S") + "] (ERROR)", *args, file=f)
+
+
 class NoGC:
     """
     Temporarily disable the garbage collector
