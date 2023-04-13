@@ -10,11 +10,15 @@ import heuristics
 import util
 from blockmap import Blockmap
 
+_chunk_count = 0
+
 
 def _dist_calc(data, i, goals):
     p1 = data[i]
     block_map = Blockmap.get_instance()
-    chunk_count = block_map.chunkCount()
+    global _chunk_count
+    if _chunk_count == 0:
+        _chunk_count = block_map.chunkCount()
 
     pfinder = fast_astar.AstarTask(p1, True, block_map, task_id=i)
 
@@ -29,12 +33,13 @@ def _dist_calc(data, i, goals):
         if path is not None:
             paths[p2] = path
 
-    if block_map.chunkCount() > 10 + chunk_count:
-        util.log("Storing", (block_map.chunkCount() - chunk_count), "chunks...")
+    if block_map.chunkCount() > 100 + _chunk_count:
+        util.log("Storing", (block_map.chunkCount() - _chunk_count), "chunks...")
         start = time.time()
-        block_map.store()
+        block_map.load_and_store()
         end = time.time()
         util.log("Store time:" + str(end - start) + "s")
+        _chunk_count = block_map.chunkCount()
 
     # TODO precalculate reversibility so we dont need to return the entire path
     return {p2: pfinder.get_dist(p2) for p2 in data}, paths
@@ -58,7 +63,6 @@ def floyd_warshall(dist_matrix):
 
 def distance_matrix(data):
     dist_dict = {}
-    block_map = Blockmap.get_instance()
 
     if os.path.exists("../data/dist_data.json"):
         with open("../data/dist_data.json", "r") as f:
@@ -68,7 +72,7 @@ def distance_matrix(data):
     tp_heuristics = {p: heuristics.calculate_teleport_heuristics(p, config.TELEPORTS) for p in data}
 
     pool = Pool(processes=4, initializer=Blockmap.init_instance,
-                initargs=(block_map.lock,))
+                initargs=(Blockmap.get_instance().lock,))
     procs = {}
     for i in range(len(data)):
         p1 = data[i]

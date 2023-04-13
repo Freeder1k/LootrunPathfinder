@@ -20,19 +20,14 @@ def main():
     util.log("===================================================================================================")
     util.log("===================================================================================================")
 
-    util.log("Reading saved blockmap...")
-    block_map = Blockmap.init_instance(Lock())
-    block_map.load()
-    util.log(block_map.chunkCount(), "chunks loaded")
+    util.log("Initializing blockmap...")
+    Blockmap.init_instance(Lock())
 
-    util.log("Calculating distances...")
+    util.log("Calculating distance matrix...")
     distance_matrix = np.array(dist_matrix.distance_matrix(data))
     unknown_distances = [data[i] for i in range(len(distance_matrix[0])) if distance_matrix[0][i] == 10000000000000000]
     if len(unknown_distances) > 0:
         util.log("Couldn't calculate distances for chests:", unknown_distances)
-
-    util.log("Storing blockmap...")
-    block_map.store()
 
     input("Press enter to continue...")
 
@@ -40,10 +35,7 @@ def main():
 
     input("Press enter to continue...")
 
-    point_data, total_dist = pathing.calculate_path(block_map, data, permutation)
-
-    util.log("Storing blockmap...")
-    block_map.store()
+    point_data, total_dist = pathing.calculate_path(data, permutation)
 
     util.log("Saving lootrun file...")
     points = [{"x": point_data[i][0] + 0.5, "y": point_data[i][1] + 0.5, "z": point_data[i][2] + 0.5} for i in

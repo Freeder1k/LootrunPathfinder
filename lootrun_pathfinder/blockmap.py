@@ -104,6 +104,13 @@ class Blockmap:
                 with util.NoGC():
                     pickle.dump(data, fp)
 
+    def load_and_store(self):
+        with self.lock:
+            self._chunks.update(self._get_stored_blockmap())
+            with open("../data/blockmap.pkl", "wb") as fp:
+                with util.NoGC():
+                    pickle.dump(self._chunks, fp)
+
     def chunkCount(self):
         return sum(self._chunks[k] is not None for k in self._chunks)
 

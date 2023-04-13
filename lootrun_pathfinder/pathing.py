@@ -6,6 +6,8 @@ import fast_astar
 import util
 from blockmap import Blockmap
 
+_chunk_count = 0
+
 
 def _split(start, end, segments):
     if segments == 0:
@@ -19,7 +21,9 @@ def _split(start, end, segments):
 def _single_path(p1, p2, i):
     path = None
     block_map = Blockmap.get_instance()
-    chunk_count = block_map.chunkCount()
+    global _chunk_count
+    if _chunk_count == 0:
+        _chunk_count = block_map.chunkCount()
 
     pfinder = fast_astar.AstarTask(p1, True, block_map, task_id=i)
     path_dict = pfinder.run(config.LOOTRUN_PATH_TIMEOUT, p2)
@@ -46,22 +50,23 @@ def _single_path(p1, p2, i):
         util.log("Path from chest", i, p1, "to", p2, "is empty!")
         path = []
 
-    if block_map.chunkCount() > 10 + chunk_count:
-        util.log("Storing", (block_map.chunkCount() - chunk_count), "chunks...")
+    if block_map.chunkCount() > 100 + _chunk_count:
+        util.log("Storing", (block_map.chunkCount() - _chunk_count), "chunks...")
         start = time.time()
-        block_map.store()
+        block_map.load_and_store()
         end = time.time()
         util.log("Store time:" + str(end - start) + "s")
+        _chunk_count = block_map.chunkCount()
 
     return path, p_len
 
 
-def calculate_path(block_map, data, permutation):
+def calculate_path(data, permutation):
     util.log("Calculating lootrun path...")
     point_data = []
     total_dist = 0
     pool = Pool(processes=4, initializer=Blockmap.init_instance,
-                initargs=(block_map.lock,))
+                initargs=(Blockmap.get_instance().lock,))
     proc_list = []
     for i in range(len(data) - 1):
         proc_list.append(
