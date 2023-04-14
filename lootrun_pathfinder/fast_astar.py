@@ -1,26 +1,46 @@
 import time
+from dataclasses import dataclass
 from typing import TypeVar
 
 import config
 import heuristics
 import util
+from blockmap import Blockmap
 from priority_queue import PriorityQueue
 
 T = TypeVar("T")
 
+Node = tuple[int, int, int]
+
+
+@dataclass
+class NodeData:
+    dist: int
+    scanned: bool
+    reversible: bool
+
+
+@dataclass
+class NodeDataWithParent(NodeData):
+    parent: Node
+
 
 class AstarTask:
-    def __init__(self, start, include_path, block_map, task_id=0, backwards_path=False):
+
+    def __init__(self, start: Node, include_path: bool, block_map: Blockmap, task_id: int = 0,
+                 backwards_path: bool = False):
         self._start = start
         self._timeout_time = 0
         self._timed_out = False
         self._next_goal = None
         self._next_nodes = PriorityQueue()
         self._next_nodes.put(start, 0)
-        self._scanned = set()
-        self._dists = {start: 0}    # TODO save reversibility in here so we dont have to save the path for dist_matrix calculation
+        if include_path:
+            self._data: dict[Node, NodeDataWithParent] = {start: NodeDataWithParent(0, False, True, start)}
+        else:
+            self._data: dict[Node, NodeData] = {start: NodeData(0, False, True)}
+        self._timed_out_goals = set()
         self._include_path = include_path
-        self._parents = {start: None}
         self._min_pos = tuple([x - config.MAX_ASTAR_SEARCH_RADIUS for x in start])
         self._max_pos = tuple([x + config.MAX_ASTAR_SEARCH_RADIUS for x in start])
         self._blockmap = block_map
@@ -34,24 +54,27 @@ class AstarTask:
             self._close_teleports = {k: v for k, v in config.TELEPORTS.items() if
                                      not (self._too_far(k) or self._too_far(v))}
 
-    def _too_far(self, node):
+    def _too_far(self, n: Node) -> bool:
         for i in range(3):
-            if node[i] >= self._max_pos[i] or node[i] <= self._min_pos[i]:
+            if n[i] >= self._max_pos[i] or n[i] <= self._min_pos[i]:
                 return True
         return False
 
-    def _h(self, n):
+    def _h(self, n: Node) -> int:
         return heuristics.h(n, self._next_goal, self._close_teleports, self._close_teleport_dists)
 
-    def _is_goal(self, n):
+    def _is_goal(self, n: Node) -> bool:
         if int(time.time()) > self._timeout_time:
             self._timed_out = True
             util.dlog("Timeout for path from", self._start, "to", self._next_goal, "ID:", self._id)
             return True
         return n == self._next_goal
 
-    def _get_neighbors(self, n):
-        # TODO chunk.py skipping maybe
+    def _is_scanned(self, n: Node) -> bool:
+        return n in self._data and self._data[n].scanned
+
+    def _get_neighbors(self, n: Node, reversible: bool) -> list[tuple[Node, int, bool]]:
+        # TODO chunk skipping maybe
         x, y, z = n
         neighbors = []
 
@@ -59,20 +82,21 @@ class AstarTask:
         cardinal_incl = [False, False, False, False]
         for i in range(4):
             if not self._too_far(cardinal[i]) and self._blockmap.is_passable(*cardinal[i]):
-                neighbors.append((cardinal[i], 10))
+                neighbors.append((cardinal[i], 10, reversible))
                 cardinal_incl[i] = True
 
         corners = ((x + 1, y, z - 1), (x + 1, y, z + 1), (x - 1, y, z + 1), (x - 1, y, z - 1))
         for i in range(4):
             if cardinal_incl[i - 1] and cardinal_incl[i] and self._blockmap.is_passable(*corners[i]):
-                neighbors.append((corners[i], 14))
+                neighbors.append((corners[i], 14, reversible))
 
         for y_node in ((x, y - 1, z), (x, y + 1, z)):
             if not self._too_far(y_node) and self._blockmap.is_passable(*y_node):
-                neighbors.append((y_node, 10))
+                neighbors.append((y_node, 10, reversible))
 
         if n in self._close_teleports:
-            neighbors.append((self._close_teleports[n], 10))
+            neighbors.append(
+                (self._close_teleports[n], 10, reversible and self._close_teleports[n] in self._close_teleports))
 
         return neighbors
 
@@ -80,43 +104,40 @@ class AstarTask:
         while not self._next_nodes.empty():
             current = self._next_nodes.pop()
 
-            if current in self._scanned:
+            if self._is_scanned(current):
                 continue
-            self._scanned.add(current)
+            self._data[current].scanned = True
 
             if current in self._close_teleport_dists:
                 self._close_teleport_dists.pop(current)
             if current in self._close_teleports and self._close_teleports[current] in self._close_teleport_dists:
                 self._close_teleport_dists.pop(self._close_teleports[current])
 
-            neighbors = self._get_neighbors(current)
+            curr_data = self._data[current]
+            neighbors = self._get_neighbors(current, curr_data.reversible)
             if len(neighbors) != 0:
-                for node, cost in neighbors:
-                    new_cost = self._dists[current] + cost
-                    if node not in self._dists or new_cost < self._dists[node]:
-                        self._dists[node] = new_cost
+                for node, cost, reversible in neighbors:
+                    new_cost = curr_data.dist + cost
+                    if node not in self._data or new_cost < self._data[node].dist:
                         priority = new_cost + self._h(node)
                         self._next_nodes.put(node, priority)
                         if self._include_path:
-                            self._parents[node] = current
+                            self._data[node] = NodeDataWithParent(new_cost, False, reversible, current)
+                        else:
+                            self._data[node] = NodeData(new_cost, False, reversible)
 
             if self._is_goal(current):
                 break
 
     def _recalculate_f_cost(self):
-        self._next_nodes = PriorityQueue(elements=[(self._dists[node] + self._h(node), node)
+        self._next_nodes = PriorityQueue(elements=[(self._data[node].dist + self._h(node), node)
                                                    for cost, node in self._next_nodes.elements])
 
-    def run(self, timeout, *goals) -> dict[any, list] | None:
-        paths = None
-        if self._include_path:
-            paths = {}
+    def run(self, timeout: int, *goals: Node):
         for goal in goals:
             self._timed_out = False
-            if goal not in self._scanned:
+            if not self._is_scanned(goal):
                 if self._too_far(goal):
-                    if self._include_path:
-                        paths[goal] = None
                     util.log(goal, "is outside search range for", self._start)
                     continue
                 self._next_goal = goal
@@ -124,59 +145,34 @@ class AstarTask:
                 self._recalculate_f_cost()
                 self._close_teleport_dists = heuristics.calculate_teleport_heuristics(goal, self._close_teleports)
                 self._find_path()
-
-            if self._include_path:
                 if self._timed_out:
-                    paths[goal] = None
-                elif goal not in self._scanned:
-                    util.log("No path from ", self._start, "to", self._next_goal, "found. ID:", self._id)
-                    paths[goal] = None
-                else:
-                    paths[goal] = []
-                    current = goal
-                    failed = False
-                    while current != self._start:
-                        paths[goal].append(current)
-                        if current in self._parents:
-                            current = self._parents[current]
-                        else:
-                            util.log("Backtrace from", goal, "to", self._start, "failed. ID:", self._id)
-                            failed = True
-                            paths[goal] = None
-                            break
-                    if failed:
-                        continue
-                    paths[goal].append(self._start)
-                    if not self._backwards_path:
-                        paths[goal].reverse()
+                    self._timed_out_goals.add(goal)
 
-        return paths
-
-    def get_dist(self, goal):
-        if goal in self._scanned:
-            return self._dists[goal]
+    def get_dist(self, goal: Node) -> int:
+        if self._is_scanned(goal):
+            return self._data[goal].dist
         return -1
 
-    def get_path(self, goal):
-        if self._include_path and goal in self._scanned:
+    def get_path(self, goal: Node) -> list[Node] | None:
+        if not self._include_path or goal in self._timed_out_goals:
+            return None
+        if self._is_scanned(goal):
             path = []
             current = goal
             while current != self._start:
                 path.append(current)
-                if current in self._parents:
-                    current = self._parents[current]
+                if isinstance(self._data[current], NodeDataWithParent):
+                    current = self._data[current].parent
                 else:
-                    util.log("Backtrace from", goal, "to", self._start, "failed. ID:", self._id)
+                    util.elog("Backtrace from", goal, "to", self._start, "failed. ID:", self._id)
                     return None
             path.append(self._start)
             if not self._backwards_path:
                 path.reverse()
             return path
         else:
+            util.dlog("No path from ", self._start, "to", self._next_goal, "found. ID:", self._id)
             return None
 
-    def is_reversible(self, path):
-        for node in path:
-            if node in self._close_teleports and self._close_teleports[node] not in self._close_teleports:
-                return False
-        return True
+    def is_reversible(self, goal: Node) -> bool:
+        return goal in self._data and self._data[goal].reversible

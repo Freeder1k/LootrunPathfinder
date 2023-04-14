@@ -20,18 +20,12 @@ def _dist_calc(data, i, goals):
     if _chunk_count == 0:
         _chunk_count = block_map.chunkCount()
 
-    pfinder = fast_astar.AstarTask(p1, True, block_map, task_id=i)
+    pfinder = fast_astar.AstarTask(p1, False, block_map, task_id=i)
 
     util.log("Running first A* iteration for chest", i, p1)
     pfinder.run(config.DIST_MATRIX_CHEST_PRIMARY_TIMEOUT, *goals)
     util.log("Running second A* iteration for chest", i, p1)
     pfinder.run(config.DIST_MATRIX_CHEST_SECONDARY_TIMEOUT, *goals)
-
-    paths = {}
-    for p2 in data:
-        path = pfinder.get_path(p2)
-        if path is not None:
-            paths[p2] = path
 
     if block_map.chunkCount() > 100 + _chunk_count:
         util.log("Storing", (block_map.chunkCount() - _chunk_count), "chunks...")
@@ -41,7 +35,7 @@ def _dist_calc(data, i, goals):
         util.log("Store time:" + str(end - start) + "s")
         _chunk_count = block_map.chunkCount()
 
-    return {p2: (pfinder.get_dist(p2), p2 in paths and pfinder.is_reversible(paths[p2])) for p2 in data}
+    return {p2: (pfinder.get_dist(p2), pfinder.is_reversible(p2)) for p2 in data}
 
 
 def _dist(d):
@@ -99,7 +93,6 @@ def distance_matrix(data):
         p = procs[p1]
 
         dists = p.get()
-        print(dists)
         util.log("Finished calculating distances for chest", i, p1)
 
         for p2 in data:
@@ -110,15 +103,13 @@ def distance_matrix(data):
                 if p2 in dist_dict \
                         and (p1 not in dist_dict[p2] or (dist_dict[p2][p1] > dists[p2][0] or dist_dict[p2][p1] == -1)) \
                         and dists[p2][1]:
-                    dist_dict[p2][p1] = dists[p2]
+                    dist_dict[p2][p1] = dists[p2][0]
 
         # util.log("Storing distance matrix...")
         if len(dists) > 0:
             with open("../data/dist_data.json", "w") as f:
                 json.dump({str(k1): {str(k2): v2 for k2, v2 in v1.items()} for k1, v1 in dist_dict.items()}, f,
                           indent=4)
-
-        input("cont")
 
     util.log("Storing final distance data...")
     with open("../data/dist_data.json", "w") as f:

@@ -26,15 +26,13 @@ def _single_path(p1, p2, i):
         _chunk_count = block_map.chunkCount()
 
     pfinder = fast_astar.AstarTask(p1, True, block_map, task_id=i)
-    path_dict = pfinder.run(config.LOOTRUN_PATH_TIMEOUT, p2)
-    if p2 in path_dict:
-        path = path_dict[p2]
+    pfinder.run(config.LOOTRUN_PATH_TIMEOUT, p2)
+    path = pfinder.get_path(p2)
     if path is None:
         # Try the other way
         pfinder = fast_astar.AstarTask(p2, True, block_map, task_id=i, backwards_path=True)
-        path_dict = pfinder.run(config.LOOTRUN_PATH_TIMEOUT, p1)
-        if p1 in path_dict:
-            path = path_dict[p1]
+        pfinder.run(config.LOOTRUN_PATH_TIMEOUT, p1)
+        path = pfinder.get_path(p1)
         if path is None:
             p_len = util.dist(p1, p2) * 10
             path = _split(p1, p2, int(p_len // 200))
