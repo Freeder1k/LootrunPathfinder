@@ -26,17 +26,17 @@ def _dist_calc(data, i, goals):
 
             pfinder = fast_astar.AstarTask(p1, False, block_map, task_id=i)
 
-            util.log("Running first A* iteration for chest", i, p1)
+            util.dlog("Running first A* iteration for chest", i, p1)
             pfinder.run(config.DIST_MATRIX_CHEST_PRIMARY_TIMEOUT, *goals)
-            util.log("Running second A* iteration for chest", i, p1)
+            util.dlog("Running second A* iteration for chest", i, p1)
             pfinder.run(config.DIST_MATRIX_CHEST_SECONDARY_TIMEOUT, *goals)
 
             if block_map.chunkCount() > 100 + _chunk_count:
-                util.log("Storing", (block_map.chunkCount() - _chunk_count), "chunks...")
+                util.dlog("Storing", (block_map.chunkCount() - _chunk_count), "chunks...")
                 start = time.time()
                 block_map.load_and_store()
                 end = time.time()
-                util.log("Store time:" + str(end - start) + "s")
+                util.dlog("Store time:" + str(end - start) + "s")
                 _chunk_count = block_map.chunkCount()
 
             return {p2: (pfinder.get_dist(p2), pfinder.is_reversible(p2)) for p2 in data}

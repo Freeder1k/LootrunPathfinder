@@ -13,9 +13,8 @@ def dist(p1, p2):
     return math.hypot(*dp)
 
 
-# TODO locks/ shared datetime string?
 def log(*args):
-    print("\r[" + datetime.now().strftime("%H:%M:%S") + "]", *args)
+    print("[" + datetime.now().strftime("%H:%M:%S") + "]", *args)
     if config.LOG_FILE:
         with open(config.LOG_FILE_NAME, 'a') as f:
             print("[" + datetime.now().strftime("%H:%M:%S") + "]", *args, file=f)
@@ -23,14 +22,14 @@ def log(*args):
 
 def dlog(*args):
     if config.DEBUG:
-        print("\r[" + datetime.now().strftime("%H:%M:%S") + "] (DEBUG)", *args)
+        print("\033[90;40m" + "[" + datetime.now().strftime("%H:%M:%S") + "] (DEBUG)", *args, "\033[97;40m")
         if config.LOG_FILE:
             with open(config.LOG_FILE_NAME, 'a') as f:
                 print("[" + datetime.now().strftime("%H:%M:%S") + "] (DEBUG)", *args, file=f)
 
 
 def elog(*args):
-    print("\r[" + datetime.now().strftime("%H:%M:%S") + "] (ERROR)", *args)
+    print("\033[91;40m" + "[" + datetime.now().strftime("%H:%M:%S") + "] (ERROR)", *args, "\033[97;40m")
     if config.LOG_FILE:
         with open(config.LOG_FILE_NAME, 'a') as f:
             print("[" + datetime.now().strftime("%H:%M:%S") + "] (ERROR)", *args, file=f)

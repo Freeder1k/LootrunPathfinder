@@ -23,7 +23,6 @@ def _single_path(p1, p2, i):
     try:
         global terminated
         if not terminated:
-            path = None
             block_map = Blockmap.get_instance()
             global _chunk_count
             if _chunk_count == 0:
@@ -49,15 +48,15 @@ def _single_path(p1, p2, i):
 
             util.log("Calculated path from chest", i, p1, "to", p2, "dist:", p_len / 10)
             if path is None:
-                util.log("Path from chest", i, p1, "to", p2, "is empty!")
+                util.elog("Path from chest", i, p1, "to", p2, "is empty!")
                 path = []
 
             if block_map.chunkCount() > 100 + _chunk_count:
-                util.log("Storing", (block_map.chunkCount() - _chunk_count), "chunks...")
+                util.dlog("Storing", (block_map.chunkCount() - _chunk_count), "chunks...")
                 start = time.time()
                 block_map.load_and_store()
                 end = time.time()
-                util.log("Store time:" + str(end - start) + "s")
+                util.dlog("Store time:" + str(end - start) + "s")
                 _chunk_count = block_map.chunkCount()
 
             return path, p_len
