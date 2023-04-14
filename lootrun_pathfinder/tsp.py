@@ -20,49 +20,47 @@ def _local_search(**kwargs):
 
 
 def calculate_best_permutation(distance_matrix1):
-    pool = Pool(processes=4, initializer=_init_worker, initargs=(distance_matrix1,))
-    util.log("Calculating first TSP permutation (simulated annealing)...")
-    proc_list = []
-    for i in range(4):
-        proc_list.append(
-            pool.apply_async(_simulated_annealing, kwds={"alpha": 0.99, "perturbation_scheme": "ps6"}))
-    permutations1 = [p.get() for p in proc_list]
-    min1 = min(permutations1, key=lambda t: t[1])
-    util.log("Distances:", [t[1] for t in permutations1])
-    util.log("Min distance: ", min1[1] / 10)
+    with Pool(processes=4, initializer=_init_worker, initargs=(distance_matrix1,)) as pool:
+        util.log("Calculating first TSP permutation (simulated annealing)...")
+        proc_list = []
+        for i in range(4):
+            proc_list.append(
+                pool.apply_async(_simulated_annealing, kwds={"alpha": 0.99, "perturbation_scheme": "ps6"}))
+        permutations1 = [p.get() for p in proc_list]
+        min1 = min(permutations1, key=lambda t: t[1])
+        util.log("Distances:", [t[1] for t in permutations1])
+        util.log("Min distance: ", min1[1] / 10)
 
-    util.log("Calculating second TSP permutation (local search)...")
-    proc_list = []
-    for i in range(8):
-        proc_list.append(
-            pool.apply_async(_local_search, kwds={"x0": permutations1[int(i // 2)][0], "perturbation_scheme": "ps4"}))
-    permutations2 = [p.get() for p in proc_list]
-    min2 = min(permutations2, key=lambda t: t[1])
-    util.log("Distances:", [t[1] for t in permutations2])
-    util.log("Min distance: ", min2[1] / 10)
+        util.log("Calculating second TSP permutation (local search)...")
+        proc_list = []
+        for i in range(8):
+            proc_list.append(
+                pool.apply_async(_local_search,
+                                 kwds={"x0": permutations1[int(i // 2)][0], "perturbation_scheme": "ps4"}))
+        permutations2 = [p.get() for p in proc_list]
+        min2 = min(permutations2, key=lambda t: t[1])
+        util.log("Distances:", [t[1] for t in permutations2])
+        util.log("Min distance: ", min2[1] / 10)
 
-    util.log("Calculating third TSP permutation (local search)...")
-    proc_list = []
-    for i in range(8):
-        proc_list.append(
-            pool.apply_async(_local_search, kwds={"x0": permutations2[int(i)][0], "perturbation_scheme": "ps2"}))
-    permutations3 = [p.get() for p in proc_list]
-    min3 = min(permutations3, key=lambda t: t[1])
-    util.log("Distances:", [t[1] for t in permutations3])
-    util.log("Min distance: ", min3[1] / 10)
+        util.log("Calculating third TSP permutation (local search)...")
+        proc_list = []
+        for i in range(8):
+            proc_list.append(
+                pool.apply_async(_local_search, kwds={"x0": permutations2[int(i)][0], "perturbation_scheme": "ps2"}))
+        permutations3 = [p.get() for p in proc_list]
+        min3 = min(permutations3, key=lambda t: t[1])
+        util.log("Distances:", [t[1] for t in permutations3])
+        util.log("Min distance: ", min3[1] / 10)
 
-    util.log("Calculating fourth TSP permutation (local search)...")
-    proc_list = []
-    for i in range(8):
-        proc_list.append(
-            pool.apply_async(_local_search, kwds={"x0": permutations3[i][0], "perturbation_scheme": "ps6"}))
-    permutations4 = [p.get() for p in proc_list]
-    min4 = min(permutations4, key=lambda t: t[1])
-    util.log("Distances:", [t[1] for t in permutations4])
-    util.log("Min distance: ", min4[1] / 10)
-
-    pool.close()
-    pool.join()
+        util.log("Calculating fourth TSP permutation (local search)...")
+        proc_list = []
+        for i in range(8):
+            proc_list.append(
+                pool.apply_async(_local_search, kwds={"x0": permutations3[i][0], "perturbation_scheme": "ps6"}))
+        permutations4 = [p.get() for p in proc_list]
+        min4 = min(permutations4, key=lambda t: t[1])
+        util.log("Distances:", [t[1] for t in permutations4])
+        util.log("Min distance: ", min4[1] / 10)
 
     permutation, dist = min((min1, min3, min4), key=lambda t: t[1])
     print(permutation, dist)

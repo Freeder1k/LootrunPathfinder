@@ -1,8 +1,10 @@
 import gc
 import math
+import sys
 from datetime import datetime
-
-import config
+import os
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from lootrun_pathfinder import config
 
 
 def dist(p1, p2):
@@ -14,7 +16,7 @@ def dist(p1, p2):
 
 
 def log(*args):
-    print("[" + datetime.now().strftime("%H:%M:%S") + "]", *args)
+    print("\r", "[" + datetime.now().strftime("%H:%M:%S") + "]", *args)
     if config.LOG_FILE:
         with open(config.LOG_FILE_NAME, 'a') as f:
             print("[" + datetime.now().strftime("%H:%M:%S") + "]", *args, file=f)
@@ -22,14 +24,14 @@ def log(*args):
 
 def dlog(*args):
     if config.DEBUG:
-        print("\033[90;40m" + "[" + datetime.now().strftime("%H:%M:%S") + "] (DEBUG)", *args, "\033[97;40m")
+        print("\r", "\033[90;40m" + "[" + datetime.now().strftime("%H:%M:%S") + "] (DEBUG)", *args, "\033[97;40m")
         if config.LOG_FILE:
             with open(config.LOG_FILE_NAME, 'a') as f:
                 print("[" + datetime.now().strftime("%H:%M:%S") + "] (DEBUG)", *args, file=f)
 
 
 def elog(*args):
-    print("\033[91;40m" + "[" + datetime.now().strftime("%H:%M:%S") + "] (ERROR)", *args, "\033[97;40m")
+    print("\r", "\033[91;40m" + "[" + datetime.now().strftime("%H:%M:%S") + "] (ERROR)", *args, "\033[97;40m")
     if config.LOG_FILE:
         with open(config.LOG_FILE_NAME, 'a') as f:
             print("[" + datetime.now().strftime("%H:%M:%S") + "] (ERROR)", *args, file=f)

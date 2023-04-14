@@ -1,14 +1,15 @@
 import _pickle as pickle
 import math
-import os
 import sys
-from chunk import Chunk
 from multiprocessing import Lock
+import os
 
 import anvil
 from anvil.errors import ChunkNotFound
 
-import util
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from lootrun_pathfinder import util
+from lootrun_pathfinder.chunk import Chunk
 
 
 class Blockmap:
@@ -88,10 +89,12 @@ class Blockmap:
 
     @staticmethod
     def _get_stored_blockmap() -> dict:
+        res = None
         if os.path.exists("../data/blockmap.pkl"):
             with open("../data/blockmap.pkl", "rb") as fp:
                 with util.NoGC():
-                    return pickle.load(fp)
+                    res = pickle.load(fp)
+        return {} if res is None else res
 
     def load(self):
         with self.lock:

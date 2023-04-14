@@ -25,12 +25,16 @@ def main():
 
     util.log("Calculating distance matrix...")
     distance_matrix = np.array(dist_matrix.distance_matrix(data))
-    unknown_distances = [data[i] for i in range(len(distance_matrix[0])) if distance_matrix[0][i] == 10000000000000000]
+    unknown_distances = [data[i] for i in range(len(data)) if distance_matrix[0][i] == 10000000000000000]
     if len(unknown_distances) > 0:
         util.log("Couldn't calculate distances for chests:", unknown_distances)
+    with open("../dist_matrix_dump.json", "w") as f:
+        json.dump(
+            distance_matrix.tolist(), f, indent=4)
 
     input("Press enter to continue...")
 
+    # TODO keyboardinterrupt multiprocessing stuff here
     permutation = tsp.calculate_best_permutation(distance_matrix)
 
     input("Press enter to continue...")

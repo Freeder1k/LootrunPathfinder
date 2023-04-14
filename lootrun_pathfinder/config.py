@@ -4,7 +4,7 @@ MAX_ASTAR_SEARCH_RADIUS: Final = 700
 DIST_MATRIX_UNKNOWN_PATH_LEN_MUL: Final = 1000
 DIST_MATRIX_CHEST_PRIMARY_TIMEOUT: Final = 10
 DIST_MATRIX_CHEST_SECONDARY_TIMEOUT: Final = 2
-DIST_MATRIX_RECALCULATE_UNKOWN_PATHS: Final = True
+DIST_MATRIX_RECALCULATE_UNKOWN_PATHS: Final = False
 DIST_MAX_PATH_CALCULATIONS: Final = 20
 LOOTRUN_PATH_TIMEOUT: Final = 120
 MULTIPROCESSING_PROCESS_COUNT = 4           # Set to 1 to not use multiprocessing
@@ -12,10 +12,10 @@ DEBUG = True
 LOG_FILE: Final = True
 LOG_FILE_NAME: Final = "../pfinder.log"
 MULTITHREAD_CHUNKLOADING: Final = True
-PASSABLE_BLOCKS: Final = ("minecraft:air", "minecraft:chest")
+PASSABLE_BLOCKS: Final = ("minecraft:air", "minecraft:chest", "minecraft:structure_void")
 TELEPORTS: Final = {
     (839, 42, -721): (877, 83, -818),
-    (742, 145, -924): (740, 145, -924),
+    (743, 145, -924): (740, 145, -924),
     (722, 141, -982): (764, 157, -974),
     (891, 85, -1114): (887, 85, -1118),
     (977, 96, -1175): (947, 90, -1042),
@@ -54,7 +54,7 @@ TELEPORTS: Final = {
     (505, 83, -570): (505, 83, -566),
     (669, 77, -600): (672, 77, -600),
     (672, 77, -600): (669, 77, -600),
-    (732, 101, -392): (732, 88, -397),
+    (732, 101, -392): (732, 89, -397),
     (732, 88, -395): (732, 88, -392),
     (766, 58, -474): (828, 84, -439),
     (747, 63, -750): (844, 84, -661)
