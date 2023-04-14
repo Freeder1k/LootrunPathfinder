@@ -171,7 +171,7 @@ class AstarTask:
                 path.reverse()
             return path
         else:
-            util.dlog("No path from ", self._start, "to", self._next_goal, "found. ID:", self._id)
+            util.log("No path from ", self._start, "to", self._next_goal, "found. ID:", self._id)
             return None
 
     def is_reversible(self, goal: Node) -> bool:

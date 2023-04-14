@@ -7,6 +7,7 @@ DIST_MATRIX_CHEST_SECONDARY_TIMEOUT: Final = 2
 DIST_MATRIX_RECALCULATE_UNKOWN_PATHS: Final = True
 DIST_MAX_PATH_CALCULATIONS: Final = 20
 LOOTRUN_PATH_TIMEOUT: Final = 120
+MULTIPROCESSING_PROCESS_COUNT = 4           # Set to 1 to not use multiprocessing
 DEBUG = True
 LOG_FILE: Final = True
 LOG_FILE_NAME: Final = "../pfinder.log"

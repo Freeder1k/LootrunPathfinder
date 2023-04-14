@@ -63,20 +63,31 @@ def calculate_path(data, permutation):
     util.log("Calculating lootrun path...")
     point_data = []
     total_dist = 0
-    pool = Pool(processes=4, initializer=Blockmap.init_instance,
-                initargs=(Blockmap.get_instance().lock,))
-    proc_list = []
-    for i in range(len(data) - 1):
+
+    if config.MULTIPROCESSING_PROCESS_COUNT > 1:
+        pool = Pool(processes=config.MULTIPROCESSING_PROCESS_COUNT, initializer=Blockmap.init_instance,
+                    initargs=(Blockmap.get_instance().lock,))
+        proc_list = []
+        for i in range(len(data) - 1):
+            proc_list.append(
+                pool.apply_async(_single_path, args=(data[permutation[i]], data[permutation[i + 1]], i)))
+
         proc_list.append(
-            pool.apply_async(_single_path, args=(data[permutation[i]], data[permutation[i + 1]], i)))
+            pool.apply_async(_single_path, args=(data[permutation[-1]], data[permutation[0]], len(data) - 1)))
 
-    proc_list.append(
-        pool.apply_async(_single_path, args=(data[permutation[-1]], data[permutation[0]], len(data) - 1)))
+        pool.close()
+        pool.join()
+        for p in proc_list:
+            (path, p_len) = p.get()
+            point_data += path
+            total_dist += p_len
+    else:
+        for i in range(len(data) - 1):
+            (path, p_len) = _single_path(data[permutation[i]], data[permutation[i + 1]], i)
+            point_data += path
+            total_dist += p_len
 
-    pool.close()
-    pool.join()
-    for p in proc_list:
-        (path, p_len) = p.get()
+        (path, p_len) = _single_path(data[permutation[-1]], data[permutation[0]], len(data) - 1)
         point_data += path
         total_dist += p_len
 
