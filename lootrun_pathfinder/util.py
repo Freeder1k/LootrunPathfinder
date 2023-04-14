@@ -13,7 +13,7 @@ def dist(p1, p2):
     return math.hypot(*dp)
 
 
-# TODO locks
+# TODO locks/ shared datetime string?
 def log(*args):
     print("\r[" + datetime.now().strftime("%H:%M:%S") + "]", *args)
     if config.LOG_FILE:
