@@ -16,7 +16,7 @@ def _simulated_annealing(**kwargs):
 
 
 def _local_search(**kwargs):
-    return solve_tsp_simulated_annealing(distance_matrix, **kwargs)
+    return solve_tsp_local_search(distance_matrix, **kwargs)
 
 
 def calculate_best_permutation(distance_matrix1):
@@ -63,7 +63,7 @@ def calculate_best_permutation(distance_matrix1):
         util.log("Min distance: ", min4[1] / 10)
 
     permutation, dist = min((min1, min3, min4), key=lambda t: t[1])
-    print(permutation, dist)
+    util.log(permutation, dist)
 
     with open("../permutations.json", "w") as f:
         json.dump(

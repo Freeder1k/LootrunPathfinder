@@ -1,12 +1,13 @@
+import os
+import sys
 import time
 from dataclasses import dataclass
 from typing import TypeVar
 
-import config
-import heuristics
-import util
-from blockmap import Blockmap
-from priority_queue import PriorityQueue
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from lootrun_pathfinder import config, heuristics, util
+from lootrun_pathfinder.blockmap import Blockmap
+from lootrun_pathfinder.priority_queue import PriorityQueue
 
 T = TypeVar("T")
 

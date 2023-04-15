@@ -2,6 +2,8 @@
 Stripped down version of https://github.com/Intergalactyc/anvil-new/blob/master/anvil/chunk.py
 """
 import concurrent.futures
+import os
+import sys
 from typing import Union, Generator, Final
 
 from anvil import Region
@@ -9,8 +11,6 @@ from anvil.errors import ChunkNotFound, OutOfBoundsCoordinates
 from bitarray import frozenbitarray
 from nbt import nbt
 
-import os
-import sys
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lootrun_pathfinder import config, util
 

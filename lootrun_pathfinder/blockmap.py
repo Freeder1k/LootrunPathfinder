@@ -1,8 +1,8 @@
 import _pickle as pickle
 import math
+import os
 import sys
 from multiprocessing import Lock
-import os
 
 import anvil
 from anvil.errors import ChunkNotFound
@@ -33,8 +33,8 @@ class Blockmap:
         if cls._INSTANCE is not None:
             util.elog("There is already a blockmap instance.")
         else:
+            util.dlog("Creating new blockmap instance.")
             cls._INSTANCE = cls(lock)
-            cls._INSTANCE.load()
         return cls._INSTANCE
 
     @classmethod

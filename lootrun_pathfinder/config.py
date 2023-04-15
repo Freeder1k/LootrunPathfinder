@@ -2,12 +2,12 @@ from typing import Final
 
 MAX_ASTAR_SEARCH_RADIUS: Final = 700
 DIST_MATRIX_UNKNOWN_PATH_LEN_MUL: Final = 1000
-DIST_MATRIX_CHEST_PRIMARY_TIMEOUT: Final = 10
+DIST_MATRIX_CHEST_PRIMARY_TIMEOUT: Final = 30
 DIST_MATRIX_CHEST_SECONDARY_TIMEOUT: Final = 2
 DIST_MATRIX_RECALCULATE_UNKOWN_PATHS: Final = False
-DIST_MAX_PATH_CALCULATIONS: Final = 20
+DIST_MAX_PATH_CALCULATIONS: Final = 30
 LOOTRUN_PATH_TIMEOUT: Final = 120
-MULTIPROCESSING_PROCESS_COUNT = 4           # Set to 1 to not use multiprocessing
+MULTIPROCESSING_PROCESS_COUNT = 2  # Set to 1 to not use multiprocessing
 DEBUG = True
 LOG_FILE: Final = True
 LOG_FILE_NAME: Final = "../pfinder.log"
@@ -17,7 +17,7 @@ TELEPORTS: Final = {
     (839, 42, -721): (877, 83, -818),
     (743, 145, -924): (740, 145, -924),
     (722, 141, -982): (764, 157, -974),
-    (891, 85, -1114): (887, 85, -1118),
+    (891, 85, -1113): (887, 85, -1118),
     (977, 96, -1175): (947, 90, -1042),
     (1355, 73, -1117): (1286, 107, -1042),
     (1291, 81, -863): (1291, 82, -854),

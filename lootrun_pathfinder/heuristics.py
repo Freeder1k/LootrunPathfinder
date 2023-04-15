@@ -1,6 +1,10 @@
+import os
+import sys
 from typing import TypeVar
 
 import config
+
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from priority_queue import PriorityQueue
 
 T = TypeVar("T")

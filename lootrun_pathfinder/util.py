@@ -1,8 +1,9 @@
 import gc
 import math
+import os
 import sys
 from datetime import datetime
-import os
+
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lootrun_pathfinder import config
 

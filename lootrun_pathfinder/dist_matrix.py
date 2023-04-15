@@ -1,14 +1,13 @@
 import json
+import multiprocessing as mp
 import os
+import sys
 import time
 from ast import literal_eval as make_tuple
-from multiprocessing import Pool
 
-import config
-import fast_astar
-import heuristics
-import util
-from blockmap import Blockmap
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from lootrun_pathfinder import fast_astar, config, util, heuristics
+from lootrun_pathfinder.blockmap import Blockmap
 
 _chunk_count = 0
 terminated = False
@@ -20,9 +19,6 @@ def _dist_calc(data, i, goals):
         if not terminated:
             p1 = data[i]
             block_map = Blockmap.get_instance()
-            global _chunk_count
-            if _chunk_count == 0:
-                _chunk_count = block_map.chunkCount()
 
             pfinder = fast_astar.AstarTask(p1, False, block_map, task_id=i)
 
@@ -31,6 +27,7 @@ def _dist_calc(data, i, goals):
             util.dlog("Running second A* iteration for chest", i, p1)
             pfinder.run(config.DIST_MATRIX_CHEST_SECONDARY_TIMEOUT, *goals)
 
+            global _chunk_count
             if block_map.chunkCount() > 100 + _chunk_count:
                 util.dlog("Storing", (block_map.chunkCount() - _chunk_count), "chunks...")
                 start = time.time()
@@ -64,6 +61,14 @@ def floyd_warshall(dist_matrix):
     return dist_matrix
 
 
+def _mp_initializer(lock: mp.Lock, barrier: mp.Barrier):
+    block_map = Blockmap.init_instance(lock)
+    barrier.wait()
+    block_map.load()
+    global _chunk_count
+    _chunk_count = block_map.chunkCount()
+
+
 def distance_matrix(data):
     dist_dict = {}
 
@@ -75,8 +80,9 @@ def distance_matrix(data):
     tp_heuristics = {p: heuristics.calculate_teleport_heuristics(p, config.TELEPORTS) for p in data}
 
     if config.MULTIPROCESSING_PROCESS_COUNT > 1:
-        with Pool(processes=config.MULTIPROCESSING_PROCESS_COUNT, initializer=Blockmap.init_instance,
-                  initargs=(Blockmap.get_instance().lock,)) as pool:
+        barrier = mp.Barrier(config.MULTIPROCESSING_PROCESS_COUNT)
+        with mp.Pool(processes=config.MULTIPROCESSING_PROCESS_COUNT, initializer=_mp_initializer,
+                     initargs=(Blockmap.get_instance().lock, barrier)) as pool:
             procs = {}
             for i in range(len(data)):
                 p1 = data[i]
