@@ -104,8 +104,6 @@ def calculate_path(data, permutation, dist_data):
                 (path, p_len) = p.get()
                 point_data += path
                 total_dist += p_len
-
-            util.elog(permutation[len(data) - 1], permutation[0])
     else:
         for i in range(len(data) - 1):
             (path, p_len) = _single_path(data[permutation[i]], data[permutation[i + 1]], permutation[i],
