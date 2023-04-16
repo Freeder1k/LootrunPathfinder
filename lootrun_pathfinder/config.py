@@ -1,13 +1,14 @@
 from typing import Final
 
 MAX_ASTAR_SEARCH_RADIUS: Final = 700
+ASTAR_BAD_HEIGHT = 10    # If there are this many blocks of air underneath a block the cost to go up is doubled. Set to -1 to ignore
 DIST_MATRIX_UNKNOWN_PATH_LEN_MUL: Final = 1000
-DIST_MATRIX_CHEST_PRIMARY_TIMEOUT: Final = 30
-DIST_MATRIX_CHEST_SECONDARY_TIMEOUT: Final = 2
+DIST_MATRIX_CHEST_PRIMARY_TIMEOUT: Final = 60
+DIST_MATRIX_CHEST_SECONDARY_TIMEOUT: Final = 5
 DIST_MATRIX_RECALCULATE_UNKOWN_PATHS: Final = False
-DIST_MAX_PATH_CALCULATIONS: Final = 30
+DIST_MAX_PATH_CALCULATIONS: Final = 50
 LOOTRUN_PATH_TIMEOUT: Final = 120
-MULTIPROCESSING_PROCESS_COUNT = 2  # Set to 1 to not use multiprocessing
+MULTIPROCESSING_PROCESS_COUNT = 7  # Set to 1 to not use multiprocessing
 DEBUG = True
 LOG_FILE: Final = True
 LOG_FILE_NAME: Final = "../pfinder.log"

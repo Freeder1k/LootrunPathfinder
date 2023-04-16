@@ -6,9 +6,11 @@ from multiprocessing import Lock
 
 import numpy as np
 
+
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lootrun_pathfinder import dist_matrix, pathing, util, tsp
 from lootrun_pathfinder.blockmap import Blockmap
+from scripts import path_map
 
 
 def main():
@@ -24,6 +26,10 @@ def main():
     Blockmap.init_instance(Lock())
     Blockmap.get_instance().load()
 
+    with Blockmap.get_instance().lock:
+        # wait for load to finish
+        pass
+
     util.log("Calculating distance matrix...")
     distance_matrix = np.array(dist_matrix.distance_matrix(data))
     unknown_distances = [data[i] for i in range(len(data)) if distance_matrix[0][i] == 10000000000000000]
@@ -36,22 +42,26 @@ def main():
     # input("Press enter to continue...")
 
     # TODO keyboardinterrupt multiprocessing stuff here
-    permutation = tsp.calculate_best_permutation(distance_matrix)
-    # permutation = [0, 33, 50, 65, 58, 39, 38, 45, 95, 97, 57, 56, 92, 60, 23, 2, 105, 16, 51, 34, 7, 70, 26, 81, 74, 75, 64, 100, 5, 13, 32, 99, 1, 52, 19, 109, 77, 46, 31, 17, 49, 47, 107, 80, 86, 101, 98, 78, 55, 62, 66, 37, 67, 14, 103, 88, 36, 71, 68, 6, 61, 24, 30, 25, 22, 108, 93, 102, 69, 94, 40, 20, 106, 35, 53, 43, 96, 28, 63, 87, 54, 59, 15, 73, 90, 89, 11, 21, 10, 42, 72, 48, 85, 18, 82, 76, 44, 3, 4, 41, 9, 29, 91, 104, 8, 27, 79, 84, 83, 12]
+    #permutation = tsp.calculate_best_permutation(distance_matrix)
+    permutation = [0, 33, 22, 25, 30, 36, 14, 88, 103, 6, 61, 24, 68, 71, 67, 37, 38, 66, 62, 55, 101, 98, 86, 80, 78, 107, 49, 47, 17, 31, 46, 77, 19, 109, 52, 1, 99, 32, 13, 5, 100, 64, 75, 74, 81, 26, 70, 7, 34, 51, 16, 2, 105, 23, 60, 92, 56, 57, 45, 95, 97, 39, 58, 65, 50, 108, 93, 102, 84, 79, 27, 8, 104, 91, 9, 29, 85, 18, 82, 44, 76, 3, 4, 41, 48, 72, 42, 21, 11, 89, 10, 90, 73, 15, 59, 54, 87, 63, 28, 35, 106, 20, 40, 94, 53, 43, 96, 69, 83, 12]
 
     # input("Press enter to continue...")
 
     point_data, total_dist = pathing.calculate_path(data, permutation)
+
+    lootrun_file = "../lootrun_ed" + str(total_dist) + ".json"
 
     util.log("Saving lootrun file...")
     points = [{"x": point_data[i][0] + 0.5, "y": point_data[i][1] + 0.5, "z": point_data[i][2] + 0.5} for i in
               range(len(point_data)) if point_data[i - 1] != point_data[i]]
     chests = [{"x": int(data[i][0]), "y": int(data[i][1]), "z": int(data[i][2])} for i in permutation]
 
-    with open("../lootrun.json", "w") as f:
+    with open(lootrun_file, "w") as f:
         json.dump(
             {"points": points, "chests": chests, "notes": [], "date": datetime.now().strftime('%b %d, %Y %I:%M:%S %p')},
             f, indent=4)
+
+    path_map.draw_path(lootrun_file)
 
     util.log("Chest count: ", len(data))
     util.log("Total distance: ", total_dist / 10)

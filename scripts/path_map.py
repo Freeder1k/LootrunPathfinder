@@ -3,7 +3,6 @@ import json
 import cv2
 from matplotlib.colors import LinearSegmentedColormap
 
-
 CHEST_COLOR = (255, 255, 255)  # (b, g, r)
 PATH_COLOR_LOW = "yellow"
 PATH_COLOR_HIGH = "red"
@@ -13,6 +12,7 @@ W = 4034
 H = 6414
 OFFSET_X = 2383
 OFFSET_Z = 6573
+
 
 def min_max(points):
     min_x, min_y, min_z = points[0]
@@ -27,10 +27,9 @@ def min_max(points):
 
     return (min_x, min_y, min_z), (max_x, max_y, max_z)
 
-def draw_path():
-    file = input('Input file: ')
 
-    with open(file, 'r') as f:
+def draw_path(lootrun_file: str):
+    with open(lootrun_file, 'r') as f:
         data = json.load(f)
         chests = [(int(c['x']), int(c['y']), int(c['z'])) for c in data["chests"]]
         points = [(int(p['x']), int(p['y']), int(p['z'])) for p in data["points"]]
@@ -52,9 +51,11 @@ def draw_path():
     for x, y, z in chests:
         im = cv2.circle(im, (x + OFFSET_X, z + OFFSET_Z), 3, CHEST_COLOR, -1, lineType=cv2.LINE_AA)
 
-    im = im[max(0, min_p[2]+OFFSET_Z - 100): min(H, max_p[2] + OFFSET_Z + 100), max(0, min_p[0]+OFFSET_X - 100): min(W, max_p[0] + OFFSET_X + 100)]
-    cv2.imwrite(file + ".png", im)
+    im = im[max(0, min_p[2] + OFFSET_Z - 100): min(H, max_p[2] + OFFSET_Z + 100),
+         max(0, min_p[0] + OFFSET_X - 100): min(W, max_p[0] + OFFSET_X + 100)]
+    cv2.imwrite(lootrun_file + ".png", im)
 
 
 if __name__ == "__main__":
-    draw_path()
+    file = input('Input lootrun file: ')
+    draw_path(file)
