@@ -20,7 +20,7 @@ def _split(start, end, segments):
     return [(start[0] + i * x_delta, start[1] + i * y_delta, start[2] + i * z_delta) for i in range(segments)]
 
 
-def _single_path(p1, p2, i):
+def _single_path(p1, p2, i, j, o_len):
     try:
         global terminated
         if not terminated:
@@ -44,9 +44,9 @@ def _single_path(p1, p2, i):
             else:
                 p_len = pfinder.get_dist(p2)
 
-            util.log("Calculated path from chest", i, p1, "to", p2, "dist:", p_len / 10)
+            util.log("Calculated path from chest", i, p1, "to", j, p2, "dist:", p_len / 10)
             if path is None:
-                util.elog("Path from chest", i, p1, "to", p2, "is empty!")
+                util.elog("Path from chest", i, p1, "to", j, p2, "is empty!")
                 path = []
 
             global _chunk_count
@@ -57,6 +57,9 @@ def _single_path(p1, p2, i):
                 end = time.time()
                 util.dlog("Store time:" + str(end - start) + "s")
                 _chunk_count = block_map.chunkCount()
+
+            if o_len != p_len:
+                util.dlog("Distance from chest", i, p1, "to", j, p2, "is", p_len, "instead of", str(o_len) + ".")
 
             return path, p_len
         else:
@@ -75,7 +78,7 @@ def _mp_initializer(lock: mp.Lock, barrier: mp.Barrier):
     _chunk_count = block_map.chunkCount()
 
 
-def calculate_path(data, permutation):
+def calculate_path(data, permutation, dist_data):
     util.log("Calculating lootrun path...")
     point_data = []
     total_dist = 0
@@ -87,22 +90,31 @@ def calculate_path(data, permutation):
             procs = []
             for i in range(len(data) - 1):
                 procs.append(
-                    pool.apply_async(_single_path, args=(data[permutation[i]], data[permutation[i + 1]], i)))
+                    pool.apply_async(_single_path,
+                                     args=(data[permutation[i]], data[permutation[i + 1]], permutation[i],
+                                           permutation[i + 1], dist_data[permutation[i]][permutation[i + 1]])))
 
             procs.append(
-                pool.apply_async(_single_path, args=(data[permutation[-1]], data[permutation[0]], len(data) - 1)))
+                pool.apply_async(_single_path,
+                                 args=(data[permutation[-1]], data[permutation[0]], permutation[-1],
+                                       permutation[0], dist_data[permutation[-1]][permutation[0]])))
 
+            i = 0
             for p in procs:
                 (path, p_len) = p.get()
                 point_data += path
                 total_dist += p_len
+
+            util.elog(permutation[len(data) - 1], permutation[0])
     else:
         for i in range(len(data) - 1):
-            (path, p_len) = _single_path(data[permutation[i]], data[permutation[i + 1]], i)
+            (path, p_len) = _single_path(data[permutation[i]], data[permutation[i + 1]], permutation[i],
+                                         permutation[i + 1], dist_data[permutation[i]][permutation[i + 1]])
             point_data += path
             total_dist += p_len
 
-        (path, p_len) = _single_path(data[permutation[-1]], data[permutation[0]], len(data) - 1)
+        (path, p_len) = _single_path(data[permutation[-1]], data[permutation[0]], permutation[-1],
+                                     permutation[0], dist_data[permutation[-1]][permutation[0]])
         point_data += path
         total_dist += p_len
 

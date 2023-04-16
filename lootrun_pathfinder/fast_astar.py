@@ -95,15 +95,18 @@ class AstarTask:
         down = (x, y - 1, z)
         if not self._too_far(up) and self._blockmap.is_passable(*up):
             cost = 10
+            up_rev = True
             if not self._too_far(down) and self._blockmap.is_passable(*down):
                 neighbors.append((down, 10, reversible))
                 if config.ASTAR_BAD_HEIGHT > 2:
-                    cost = 20
+                    cost = config.ASTAR_BAD_HEIGHT_COST
+                    up_rev = False
                     for y_d in range(2, config.ASTAR_BAD_HEIGHT):
                         if self._too_far((x, y - y_d, z)) or not self._blockmap.is_passable(x, y - y_d, z):
                             cost = 10
+                            up_rev = True
                             break
-            neighbors.append((up, cost, reversible))
+            neighbors.append((up, cost, reversible and up_rev))
         elif not self._too_far(down) and self._blockmap.is_passable(*down):
             neighbors.append((down, 10, reversible))
 

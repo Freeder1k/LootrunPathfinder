@@ -1,7 +1,8 @@
 from typing import Final
 
 MAX_ASTAR_SEARCH_RADIUS: Final = 700
-ASTAR_BAD_HEIGHT = 10    # If there are this many blocks of air underneath a block the cost to go up is doubled. Set to -1 to ignore
+ASTAR_BAD_HEIGHT = -1    # If there are this many blocks of air underneath a block the cost to go up is doubled. Set to -1 to ignore
+ASTAR_BAD_HEIGHT_COST = 100
 DIST_MATRIX_UNKNOWN_PATH_LEN_MUL: Final = 1000
 DIST_MATRIX_CHEST_PRIMARY_TIMEOUT: Final = 60
 DIST_MATRIX_CHEST_SECONDARY_TIMEOUT: Final = 5
