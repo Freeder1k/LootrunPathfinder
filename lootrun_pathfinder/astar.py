@@ -92,19 +92,32 @@ class AstarTask:
 
         up = (x, y + 1, z)
         down = (x, y - 1, z)
-        if not self._too_far(up) and self._blockmap.is_passable(*up):
-            cost = config.ASTAR_UP_COST
-            if not self._too_far(down) and self._blockmap.is_passable(*down):
+        if self._backwards_path:
+            if not self._too_far(up) and self._blockmap.is_passable(*up):
+                cost = config.ASTAR_UP_COST
+                if not self._too_far(down) and self._blockmap.is_passable(*down):
+                    neighbors.append((down, 10))
+                    if config.ASTAR_BAD_HEIGHT > 2:
+                        cost = config.ASTAR_BAD_HEIGHT_COST
+                        for y_d in range(2, config.ASTAR_BAD_HEIGHT):
+                            if self._too_far((x, y - y_d, z)) or not self._blockmap.is_passable(x, y - y_d, z):
+                                cost = config.ASTAR_UP_COST
+                                break
+                neighbors.append((up, cost))
+            elif not self._too_far(down) and self._blockmap.is_passable(*down):
                 neighbors.append((down, 10))
+        else:
+            if not self._too_far(up) and self._blockmap.is_passable(*up):
+                neighbors.append((up, 10))
+            if not self._too_far(down) and self._blockmap.is_passable(*down):
+                cost = config.ASTAR_UP_COST
                 if config.ASTAR_BAD_HEIGHT > 2:
                     cost = config.ASTAR_BAD_HEIGHT_COST
-                    for y_d in range(2, config.ASTAR_BAD_HEIGHT):
+                    for y_d in range(2, config.ASTAR_BAD_HEIGHT + 2):
                         if self._too_far((x, y - y_d, z)) or not self._blockmap.is_passable(x, y - y_d, z):
                             cost = config.ASTAR_UP_COST
                             break
-            neighbors.append((up, cost))
-        elif not self._too_far(down) and self._blockmap.is_passable(*down):
-            neighbors.append((down, 10))
+                neighbors.append((down, cost))
 
         if n in self._close_teleports:
             neighbors.append((self._close_teleports[n], 10))
