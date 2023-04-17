@@ -36,7 +36,7 @@ def _dist_calc(data, i, goals):
                 util.dlog("Store time:" + str(end - start) + "s")
                 _chunk_count = block_map.chunkCount()
 
-            return {p2: (pfinder.get_dist(p2), pfinder.is_reversible(p2)) for p2 in data}
+            return {p2: pfinder.get_dist(p2) for p2 in data}
         else:
             return None
     except KeyboardInterrupt:
@@ -114,16 +114,10 @@ def distance_matrix(data):
                 util.log("Finished calculating distances for chest", i, p1)
 
                 for p2 in data:
-                    if p2 not in dists or dists[p2][0] == -1:
+                    if p2 not in dists or dists[p2] == -1:
                         dist_dict[p1][p2] = -1
                     else:
-                        dist_dict[p1][p2] = dists[p2][0]
-                        if p2 in dist_dict \
-                                and (
-                                p1 not in dist_dict[p2] or (
-                                dist_dict[p2][p1] > dists[p2][0] or dist_dict[p2][p1] == -1)) \
-                                and dists[p2][1]:
-                            dist_dict[p2][p1] = dists[p2][0]
+                        dist_dict[p1][p2] = dists[p2]
 
                 # util.log("Storing distance matrix...")
                 if len(dists) > 0:

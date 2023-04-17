@@ -18,7 +18,6 @@ Node = tuple[int, int, int]
 class NodeData:
     dist: int
     scanned: bool
-    reversible: bool
 
 
 @dataclass
@@ -74,7 +73,7 @@ class AstarTask:
     def _is_scanned(self, n: Node) -> bool:
         return n in self._data and self._data[n].scanned
 
-    def _get_neighbors(self, n: Node, reversible: bool) -> list[tuple[Node, int, bool]]:
+    def _get_neighbors(self, n: Node) -> list[tuple[Node, int]]:
         # TODO chunk skipping maybe
         x, y, z = n
         neighbors = []
@@ -83,36 +82,32 @@ class AstarTask:
         cardinal_incl = [False, False, False, False]
         for i in range(4):
             if not self._too_far(cardinal[i]) and self._blockmap.is_passable(*cardinal[i]):
-                neighbors.append((cardinal[i], 10, reversible))
+                neighbors.append((cardinal[i], 10))
                 cardinal_incl[i] = True
 
         corners = ((x + 1, y, z - 1), (x + 1, y, z + 1), (x - 1, y, z + 1), (x - 1, y, z - 1))
         for i in range(4):
             if cardinal_incl[i - 1] and cardinal_incl[i] and self._blockmap.is_passable(*corners[i]):
-                neighbors.append((corners[i], 14, reversible))
+                neighbors.append((corners[i], 14))
 
         up = (x, y + 1, z)
         down = (x, y - 1, z)
         if not self._too_far(up) and self._blockmap.is_passable(*up):
             cost = 10
-            up_rev = True
             if not self._too_far(down) and self._blockmap.is_passable(*down):
-                neighbors.append((down, 10, reversible))
+                neighbors.append((down, 10))
                 if config.ASTAR_BAD_HEIGHT > 2:
                     cost = config.ASTAR_BAD_HEIGHT_COST
-                    up_rev = False
                     for y_d in range(2, config.ASTAR_BAD_HEIGHT):
                         if self._too_far((x, y - y_d, z)) or not self._blockmap.is_passable(x, y - y_d, z):
                             cost = 10
-                            up_rev = True
                             break
-            neighbors.append((up, cost, reversible and up_rev))
+            neighbors.append((up, cost))
         elif not self._too_far(down) and self._blockmap.is_passable(*down):
-            neighbors.append((down, 10, reversible))
+            neighbors.append((down, 10))
 
         if n in self._close_teleports:
-            neighbors.append(
-                (self._close_teleports[n], 10, reversible and self._close_teleports[n] in self._close_teleports))
+            neighbors.append((self._close_teleports[n], 10))
 
         return neighbors
 
@@ -130,17 +125,17 @@ class AstarTask:
                 self._close_teleport_dists.pop(self._close_teleports[current])
 
             curr_data = self._data[current]
-            neighbors = self._get_neighbors(current, curr_data.reversible)
+            neighbors = self._get_neighbors(current)
             if len(neighbors) != 0:
-                for node, cost, reversible in neighbors:
+                for node, cost in neighbors:
                     new_cost = curr_data.dist + cost
                     if node not in self._data or new_cost < self._data[node].dist:
                         priority = new_cost + self._h(node)
                         self._next_nodes.put(node, priority)
                         if self._include_path:
-                            self._data[node] = NodeDataWithParent(new_cost, False, reversible, current)
+                            self._data[node] = NodeDataWithParent(new_cost, False, current)
                         else:
-                            self._data[node] = NodeData(new_cost, False, reversible)
+                            self._data[node] = NodeData(new_cost, False)
 
             if self._is_goal(current):
                 break
@@ -189,6 +184,3 @@ class AstarTask:
         else:
             util.log("No path from ", self._start, "to", self._next_goal, "found. ID:", self._id)
             return None
-
-    def is_reversible(self, goal: Node) -> bool:
-        return goal in self._data and self._data[goal].reversible
