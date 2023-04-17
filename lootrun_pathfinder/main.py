@@ -50,9 +50,15 @@ def main():
               range(len(point_data)) if point_data[i - 1] != point_data[i]]
     chests = [{"x": int(data[i][0]), "y": int(data[i][1]), "z": int(data[i][2])} for i in permutation]
 
+    note1 = {"location": chests[0], "note": "Chest count: " + str(len(chests)) + "\nTotal distance: " + str(total_dist)}
+    with open("config.py", "r") as f:
+        configtxt = f.read()
+    note2 = {"location": (chests[3][0], chests[3][1] + 20, chests[3][2]), "note": configtxt}
+
     with open(lootrun_file, "w") as f:
         json.dump(
-            {"points": points, "chests": chests, "notes": [], "date": datetime.now().strftime('%b %d, %Y %I:%M:%S %p')},
+            {"points": points, "chests": chests, "notes": [note1, note2],
+             "date": datetime.now().strftime('%b %d, %Y %I:%M:%S %p')},
             f, indent=4)
 
     path_map.draw_path(lootrun_file)

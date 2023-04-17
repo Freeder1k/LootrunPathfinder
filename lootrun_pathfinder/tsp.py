@@ -87,8 +87,8 @@ def read_sol(file, distmatrix):
     if n1 != n2:
         del permutation[1::2]
 
-    len1 = sum([distmatrix[permutation[i]][permutation[i + 1]]] for i in range(-1, n1))
-    len2 = sum([distmatrix[permutation[i]][permutation[i - 1]]] for i in range(n1))
+    len1 = sum([distmatrix[permutation[i]][permutation[i + 1]] for i in range(-1, n1 - 1)])
+    len2 = sum([distmatrix[permutation[i]][permutation[i - 1]] for i in range(n1)])
     if len2 < len1:
         permutation.reverse()
 

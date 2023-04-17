@@ -46,6 +46,8 @@ def _calc_dists(data, i, goals):
                 util.dlog("Store time:" + str(end - start) + "s")
                 _chunk_count = block_map.chunkCount()
 
+            util.log("Finished calculating distances for chest", i, p1)
+
             return [pfinder.get_dist(p2) for p2 in data]
         else:
             return None
@@ -138,7 +140,6 @@ def calculate_distance_matrix(data):
                             dist_dict[p1][p2] = -1
                 else:
                     dists = res[p1].get()
-                    util.log("Finished calculating distances for chest", i, p1)
 
                     for j, p2 in enumerate(data):
                         if p2 not in dist_dict[p1] or dists[j] < dist_dict[p1][p2]:
