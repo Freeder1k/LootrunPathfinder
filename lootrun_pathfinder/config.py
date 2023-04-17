@@ -1,18 +1,25 @@
 from typing import Final
 
-MAX_ASTAR_SEARCH_RADIUS: Final = 700
-ASTAR_BAD_HEIGHT = -1    # If there are this many blocks of air underneath a block the cost to go up is doubled. Set to -1 to ignore
+# general config
+DEBUG = True
+MULTIPROCESSING_PROCESS_COUNT = 7  # Set to 1 to not use multiprocessing
+LOG_FILE: Final = True
+LOG_FILE_NAME: Final = "../pfinder.log"
+
+# astar pathfinding config
+MAX_ASTAR_SEARCH_RADIUS: Final = 700  # astar searches in a square form and not a circle
+ASTAR_BAD_HEIGHT = 7  # If there are this many blocks of air underneath a block the cost to go up is what is set below. Set to < 3 to ignore
 ASTAR_BAD_HEIGHT_COST = 100
-DIST_MATRIX_UNKNOWN_PATH_LEN_MUL: Final = 1000
+ASTAR_UP_COST = 20  # horizontal costs are 10 for reference
+
+# distance matrix config
+DIST_MATRIX_MAX_PATH_CALCULATIONS: Final = 50
 DIST_MATRIX_CHEST_PRIMARY_TIMEOUT: Final = 60
 DIST_MATRIX_CHEST_SECONDARY_TIMEOUT: Final = 5
 DIST_MATRIX_RECALCULATE_UNKOWN_PATHS: Final = False
-DIST_MAX_PATH_CALCULATIONS: Final = 50
+
+# other config
 LOOTRUN_PATH_TIMEOUT: Final = 120
-MULTIPROCESSING_PROCESS_COUNT = 7  # Set to 1 to not use multiprocessing
-DEBUG = True
-LOG_FILE: Final = True
-LOG_FILE_NAME: Final = "../pfinder.log"
 MULTITHREAD_CHUNKLOADING: Final = True
 PASSABLE_BLOCKS: Final = ("minecraft:air", "minecraft:chest", "minecraft:structure_void")
 TELEPORTS: Final = {
