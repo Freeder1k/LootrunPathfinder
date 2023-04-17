@@ -36,9 +36,9 @@ class AstarTask:
         self._next_nodes = PriorityQueue()
         self._next_nodes.put(start, 0)
         if include_path:
-            self._data: dict[Node, NodeDataWithParent] = {start: NodeDataWithParent(0, False, True, start)}
+            self._data: dict[Node, NodeDataWithParent] = {start: NodeDataWithParent(0, False, start)}
         else:
-            self._data: dict[Node, NodeData] = {start: NodeData(0, False, True)}
+            self._data: dict[Node, NodeData] = {start: NodeData(0, False)}
         self._timed_out_goals = set()
         self._include_path = include_path
         self._min_pos = tuple([x - config.MAX_ASTAR_SEARCH_RADIUS for x in start])
