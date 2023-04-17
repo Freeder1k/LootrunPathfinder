@@ -52,9 +52,13 @@ def h(p1, p2, teleport_dict: dict[T: T] = None, teleport_dists=None):
 
 
 def astar_dist(p1, p2):
-    x = abs(p1[0] - p2[0])
-    y = abs(p1[1] - p2[1])
-    z = abs(p1[2] - p2[2])
+    x = abs(p2[0] - p1[0])
+    y = p2[1] - p1[0]
+    if y <= 0:
+        y = -y
+    else:
+        y = config.ASTAR_UP_COST * y / 10
+    z = abs(p2[2] - p1[2])
     if x < z:
         return 10 * y + 14 * x + 10 * (z - x)
     else:
