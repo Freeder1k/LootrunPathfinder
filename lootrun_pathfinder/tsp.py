@@ -19,6 +19,8 @@ def _local_search(**kwargs):
     return solve_tsp_local_search(distance_matrix, **kwargs)
 
 
+
+# TODO keyboardinterrupt multiprocessing stuff here
 def calculate_best_permutation(distance_matrix1):
     with Pool(processes=4, initializer=_init_worker, initargs=(distance_matrix1,)) as pool:
         util.log("Calculating first TSP permutation (simulated annealing)...")
@@ -70,5 +72,24 @@ def calculate_best_permutation(distance_matrix1):
             {"p1": {int(d): p for p, d in permutations1}, "p2": {int(d): p for p, d in permutations2},
              "p3": {int(d): p for p, d in permutations3}, "p4": {int(d): p for p, d in permutations4}},
             f, indent=4)
+
+    return permutation
+
+
+def read_sol(file, distmatrix):
+    n1 = len(distmatrix)
+    permutation = []
+    with open(file) as f:
+        n2 = f.readline()
+        lines = f.readlines()
+        for line in lines:
+            permutation = permutation + [int(x) for x in line[:-2].split()]
+    if n1 != n2:
+        del permutation[1::2]
+
+    len1 = sum([distmatrix[permutation[i]][permutation[i + 1]]] for i in range(-1, n1))
+    len2 = sum([distmatrix[permutation[i]][permutation[i - 1]]] for i in range(n1))
+    if len2 < len1:
+        permutation.reverse()
 
     return permutation

@@ -19,6 +19,7 @@ DIST_MATRIX_CHEST_SECONDARY_TIMEOUT: Final = 5
 DIST_MATRIX_RECALCULATE_UNKOWN_PATHS: Final = False
 
 # other config
+SOLVE_TSP_EXTERNALLY: Final = True  # note: the method used to solve the tsp here uses a heuristic approach and is pretty slow
 LOOTRUN_PATH_TIMEOUT: Final = 120
 MULTITHREAD_CHUNKLOADING: Final = True
 PASSABLE_BLOCKS: Final = ("minecraft:air", "minecraft:chest", "minecraft:structure_void")

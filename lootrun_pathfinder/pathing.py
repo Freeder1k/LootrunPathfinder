@@ -4,7 +4,7 @@ import sys
 import time
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from lootrun_pathfinder import config, fast_astar, util
+from lootrun_pathfinder import config, astar, util
 from lootrun_pathfinder.blockmap import Blockmap
 
 _chunk_count = 0
@@ -26,12 +26,12 @@ def _single_path(p1, p2, i, j, o_len):
         if not terminated:
             block_map = Blockmap.get_instance()
 
-            pfinder = fast_astar.AstarTask(p1, True, block_map, task_id=i)
+            pfinder = astar.AstarTask(p1, True, block_map, task_id=i)
             pfinder.run(config.LOOTRUN_PATH_TIMEOUT, p2)
             path = pfinder.get_path(p2)
             if path is None:
                 # Try the other way
-                pfinder = fast_astar.AstarTask(p2, True, block_map, task_id=i, backwards_path=True)
+                pfinder = astar.AstarTask(p2, True, block_map, task_id=i, backwards_path=True)
                 pfinder.run(config.LOOTRUN_PATH_TIMEOUT, p1)
                 path = pfinder.get_path(p1)
                 if path is None:

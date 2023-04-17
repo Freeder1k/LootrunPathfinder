@@ -6,7 +6,7 @@ import time
 from ast import literal_eval as make_tuple
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from lootrun_pathfinder import fast_astar, config, util, heuristics
+from lootrun_pathfinder import astar, config, util, heuristics
 from lootrun_pathfinder.blockmap import Blockmap
 
 _chunk_count = 0
@@ -30,7 +30,7 @@ def _calc_dists(data, i, goals):
             p1 = data[i]
             block_map = Blockmap.get_instance()
 
-            pfinder = fast_astar.AstarTask(p1, False, block_map, task_id=i)
+            pfinder = astar.AstarTask(p1, False, block_map, task_id=i)
 
             util.dlog("Running first A* iteration for chest", i, p1)
             pfinder.run(config.DIST_MATRIX_CHEST_PRIMARY_TIMEOUT, *goals)
@@ -180,5 +180,6 @@ def calculate_distance_matrix(data):
         [[dist_dict[p1][p2] if dist_dict[p1][p2] >= 0 else 10000000000000000 for p2 in data] for p1 in data])
 
     _save_as_tsp(matrix)
+    util.log("Distance matrix written to tsp files.")
 
     return matrix
