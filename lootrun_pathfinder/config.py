@@ -2,7 +2,7 @@ from typing import Final
 
 # general config
 DEBUG = True
-MULTIPROCESSING_PROCESS_COUNT = 7  # Set to 1 to not use multiprocessing
+MULTIPROCESSING_PROCESS_COUNT = 1
 LOG_FILE: Final = True
 LOG_FILE_NAME: Final = "../pfinder.log"
 
@@ -13,10 +13,11 @@ ASTAR_BAD_HEIGHT_COST = 100
 ASTAR_UP_COST = 20  # horizontal costs are 10 for reference
 
 # distance matrix config
-DIST_MATRIX_MAX_PATH_CALCULATIONS: Final = 50
-DIST_MATRIX_CHEST_PRIMARY_TIMEOUT: Final = 60
-DIST_MATRIX_CHEST_SECONDARY_TIMEOUT: Final = 5
-DIST_MATRIX_RECALCULATE_UNKOWN_PATHS: Final = False
+DIST_MATRIX_MAX_DIST_CALCULATIONS: Final = 5
+DIST_MATRIX_MAX_BACKWARDS_DIST_CALCULATIONS: Final = 5
+DIST_MATRIX_CHEST_PRIMARY_TIMEOUT: Final = 5
+DIST_MATRIX_CHEST_SECONDARY_TIMEOUT: Final = 1
+DIST_MATRIX_RECALCULATE_UNKNOWN_DISTS: Final = False
 
 # other config
 SOLVE_TSP_EXTERNALLY: Final = True  # note: the method used to solve the tsp here uses a heuristic approach and is pretty slow

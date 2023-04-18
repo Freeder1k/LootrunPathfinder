@@ -71,8 +71,8 @@ def _single_path(p1, p2, i, j, o_len):
 
 
 def _mp_initializer(lock: mp.Lock, barrier: mp.Barrier):
-    block_map = Blockmap.init_instance(lock)
     barrier.wait()
+    block_map = Blockmap.init_instance(lock)
     block_map.load()
     global _chunk_count
     _chunk_count = block_map.chunkCount()

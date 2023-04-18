@@ -35,6 +35,10 @@ def main():
     if len(unknown_distances) > 0:
         util.log("Couldn't calculate distances for chests:", unknown_distances)
 
+    with Blockmap.get_instance().lock:
+        # wait for load to finish
+        pass
+
     if config.SOLVE_TSP_EXTERNALLY:
         sol_file = input("Input solution file: ")
         permutation = tsp.read_sol(sol_file, distance_matrix)
