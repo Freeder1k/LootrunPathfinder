@@ -80,7 +80,7 @@ def read_sol(file, distmatrix):
     n1 = len(distmatrix)
     permutation = []
     with open(file) as f:
-        n2 = f.readline()
+        n2 = int(f.readline()[:-1])
         lines = f.readlines()
         for line in lines:
             permutation = permutation + [int(x) for x in line[:-2].split()]

@@ -62,8 +62,8 @@ def _calc_dists(data, i, goals, backwards=False):
 
 def _mp_initializer(lock: mp.Lock, barrier: mp.Barrier):
     block_map = Blockmap.init_instance(lock)
-    barrier.wait()
     block_map.load()
+    barrier.wait()
     global _chunk_count
     _chunk_count = block_map.chunkCount()
 
@@ -91,7 +91,7 @@ def _save_as_tsp(distance_matrix):
         for dlist in distance_matrix:
             f.write(" ".join(str(x) for x in dlist) + "\n")
 
-    adistmatrix = [[100000 for _ in range(2 * n)] for _ in range(2 * n)]
+    adistmatrix = [[1000000 for _ in range(2 * n)] for _ in range(2 * n)]
 
     for i in range(n):
         adistmatrix[i][n + i] = 0
