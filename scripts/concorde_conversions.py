@@ -3,8 +3,10 @@ import os
 import sys
 from ast import literal_eval as make_tuple
 
+import lootrun_pathfinder.algorithms
+
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from lootrun_pathfinder import dist_matrix
+from lootrun_pathfinder import distances
 
 
 def dist_data_to_qs():
@@ -18,7 +20,7 @@ def dist_data_to_qs():
             dist_dict = {make_tuple(k1): {make_tuple(k2): v2 for k2, v2 in v1.items()}
                          for k1, v1 in json.load(f).items()}
 
-    distmatrix = dist_matrix.floyd_warshall([[dist_matrix._dist(dist_dict[p1][p2]) for p2 in data] for p1 in data])
+    distmatrix = lootrun_pathfinder.algorithms.floyd_warshall([[dist_matrix._dist(dist_dict[p1][p2]) for p2 in data] for p1 in data])
 
     with open("../dist_data.qs", 'w') as f:
         n = len(data)
@@ -77,7 +79,7 @@ def dist_data_to_tsp():
             dist_dict = {make_tuple(k1): {make_tuple(k2): v2 for k2, v2 in v1.items()}
                          for k1, v1 in json.load(f).items()}
 
-    distmatrix = dist_matrix.floyd_warshall([[dist_matrix._dist(dist_dict[p1][p2]) for p2 in data] for p1 in data])
+    distmatrix = lootrun_pathfinder.algorithms.floyd_warshall([[dist_matrix._dist(dist_dict[p1][p2]) for p2 in data] for p1 in data])
 
     with open("../dist_data.tsp", 'w') as f:
         f.write("NAME: pfinder\n")
@@ -102,7 +104,7 @@ def dist_data_to_tsp2():
             dist_dict = {make_tuple(k1): {make_tuple(k2): v2 for k2, v2 in v1.items()}
                          for k1, v1 in json.load(f).items()}
 
-    distmatrix = dist_matrix.floyd_warshall([[dist_matrix._dist(dist_dict[p1][p2]) for p2 in data] for p1 in data])
+    distmatrix = lootrun_pathfinder.algorithms.floyd_warshall([[dist_matrix._dist(dist_dict[p1][p2]) for p2 in data] for p1 in data])
 
     n = len(data)
     adistmatrix = [[100000000000 for _ in range(3 * n)] for _ in range(3 * n)]
@@ -148,7 +150,7 @@ def dist_data_to_tsp3():
             dist_dict = {make_tuple(k1): {make_tuple(k2): v2 for k2, v2 in v1.items()}
                          for k1, v1 in json.load(f).items()}
 
-    distmatrix = dist_matrix.floyd_warshall([[dist_matrix._dist(dist_dict[p1][p2]) for p2 in data] for p1 in data])
+    distmatrix = lootrun_pathfinder.algorithms.floyd_warshall([[dist_matrix._dist(dist_dict[p1][p2]) for p2 in data] for p1 in data])
 
     n = len(data)
     adistmatrix = [[100000000 for _ in range(2 * n)] for _ in range(2 * n)]

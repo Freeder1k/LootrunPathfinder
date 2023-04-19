@@ -21,7 +21,7 @@ def _local_search(**kwargs):
 
 
 # TODO keyboardinterrupt multiprocessing stuff here
-def calculate_best_permutation(distance_matrix1):
+def solve_tsp(distance_matrix1):
     with Pool(processes=4, initializer=_init_worker, initargs=(distance_matrix1,)) as pool:
         util.log("Calculating first TSP permutation (simulated annealing)...")
         proc_list = []

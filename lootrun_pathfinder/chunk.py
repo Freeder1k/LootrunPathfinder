@@ -11,8 +11,10 @@ from anvil.errors import ChunkNotFound, OutOfBoundsCoordinates
 from bitarray import frozenbitarray
 from nbt import nbt
 
+
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lootrun_pathfinder import config, util
+from lootrun_pathfinder.point_3d import Point3D
 
 
 class Section:
@@ -163,8 +165,8 @@ class Chunk:
 
         return self.sections[y]
 
-    def is_passable(self, x, y, z):
-        return self.sections[y >> 4].is_passable(x & 15, y & 15, z & 15)
+    def is_passable(self, pos:Point3D):
+        return self.sections[pos.y >> 4].is_passable(pos.x & 15, pos.y & 15, pos.z & 15)
 
     @classmethod
     def from_region(cls, region: Union[str, Region], chunk_x: int, chunk_z: int):

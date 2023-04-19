@@ -10,6 +10,9 @@ from lootrun_pathfinder import config
 
 @dataclass(frozen=True)
 class Point3D:
+    """
+    An immutable point in 3D space.
+    """
     x: int
     y: int
     z: int
@@ -97,3 +100,7 @@ class Point3D:
     @classmethod
     def from_json(cls, json: dict[str, int]):
         return cls(int(json['x']), int(json['y']), int(json['z']))
+
+    @classmethod
+    def from_str(cls, string: str):
+        return cls(*(int(s) for s in string[1:-1].split(",")))

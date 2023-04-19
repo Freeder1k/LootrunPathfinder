@@ -17,7 +17,8 @@ def dist(p1, p2):
 
 
 def log(*args):
-    print("\r", "[" + datetime.now().strftime("%H:%M:%S") + "]", *args)
+    print(end="\r")
+    print("[" + datetime.now().strftime("%H:%M:%S") + "]", *args)
     if config.LOG_FILE:
         with open(config.LOG_FILE_NAME, 'a') as f:
             print("[" + datetime.now().strftime("%H:%M:%S") + "]", *args, file=f)
@@ -25,14 +26,16 @@ def log(*args):
 
 def dlog(*args):
     if config.DEBUG:
-        print("\r", "\033[90;40m" + "[" + datetime.now().strftime("%H:%M:%S") + "] (DEBUG)", *args, "\033[97;40m")
+        print(end="\r")
+        print("\033[90;40m" + "[" + datetime.now().strftime("%H:%M:%S") + "] (DEBUG)", *args, end="\033[97;40m\n")
         if config.LOG_FILE:
             with open(config.LOG_FILE_NAME, 'a') as f:
                 print("[" + datetime.now().strftime("%H:%M:%S") + "] (DEBUG)", *args, file=f)
 
 
 def elog(*args):
-    print("\r", "\033[91;40m" + "[" + datetime.now().strftime("%H:%M:%S") + "] (ERROR)", *args, "\033[97;40m")
+    print(end="\r")
+    print("\033[91;40m" + "[" + datetime.now().strftime("%H:%M:%S") + "] (ERROR)", *args, end="\033[97;40m\n")
     if config.LOG_FILE:
         with open(config.LOG_FILE_NAME, 'a') as f:
             print("[" + datetime.now().strftime("%H:%M:%S") + "] (ERROR)", *args, file=f)

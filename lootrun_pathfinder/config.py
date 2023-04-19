@@ -1,4 +1,9 @@
+import os
+import sys
 from typing import Final
+
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from lootrun_pathfinder.point_3d import Point3D
 
 # general config
 DEBUG = True
@@ -23,8 +28,9 @@ DIST_MATRIX_RECALCULATE_UNKNOWN_DISTS: Final = False
 SOLVE_TSP_EXTERNALLY: Final = True  # note: the method used to solve the tsp here uses a heuristic approach and is pretty slow
 LOOTRUN_PATH_TIMEOUT: Final = 120
 MULTITHREAD_CHUNKLOADING: Final = True
+UNKNOWN_PATH_COST = 1000000
 PASSABLE_BLOCKS: Final = ("minecraft:air", "minecraft:chest", "minecraft:structure_void")
-TELEPORTS: Final = {
+TELEPORTS: Final = {Point3D(*k): Point3D(*v) for k, v in {
     (839, 42, -721): (877, 83, -818),
     (743, 145, -924): (740, 145, -924),
     (722, 141, -982): (764, 157, -974),
@@ -69,4 +75,4 @@ TELEPORTS: Final = {
     (732, 88, -395): (732, 88, -392),
     (766, 58, -474): (828, 84, -439),
     (747, 63, -750): (844, 84, -661)
-}
+}.items()}

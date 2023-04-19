@@ -9,6 +9,7 @@ from anvil.errors import ChunkNotFound
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lootrun_pathfinder import util
 from lootrun_pathfinder.chunk import Chunk
+from lootrun_pathfinder.point_3d import Point3D
 
 
 # TODO create region system
@@ -16,17 +17,17 @@ from lootrun_pathfinder.chunk import Chunk
 class Blockmap:
     _INSTANCE = None
 
-    def __init__(self, lock):
+    def __init__(self, lock: Lock):
         """
         This class supports singleton functionality (see method :func:`blockmap.Blockmap.get_instance`)
+
         Parameters
         ----------
         lock
+            The lock to use when multiple instances are used while multiprocessing.
         """
         self._regions = {}
         self._chunks = {}
-        # self.minx, self.minz = (p * 16 for p in chunkPos(minx, minz))
-        # self.maxx, self.maxz = ((p + 1) * 16 - 1 * 16 for p in chunkPos(maxx, maxz))
         self.lock = lock
 
     @classmethod
@@ -44,8 +45,7 @@ class Blockmap:
 
     def _load_chunk(self, chunk_pos) -> Chunk | None:
         chunk_x, chunk_z = chunk_pos
-
-        chunk_region = region_pos(chunk_x, chunk_z)
+        chunk_region = (chunk_x >> 5, chunk_z >> 5)
 
         if chunk_region not in self._regions:
             try:
@@ -58,30 +58,24 @@ class Blockmap:
         if self._regions[chunk_region] is None:
             return None
 
-        rel_pos = region_rel_chunk_pos(chunk_x, chunk_z)
-
         sys.stdout.write("\rReading chunk (" + str(chunk_x) + ", " + str(chunk_z) + ")")
         try:
-            chunk = Chunk.from_region(self._regions[chunk_region], *rel_pos)
+            chunk = Chunk.from_region(self._regions[chunk_region], chunk_x & 31, chunk_z & 31)
         except anvil.errors.ChunkNotFound:
-            sys.stdout.write("\r                                             \r")
             util.log("Chunk (" + str(chunk_x) + ", " + str(chunk_z) + ") not found!")
             return None
 
-        sys.stdout.write("\r                                             \r")
+        sys.stdout.write("\r                                                       \r")
+        self._chunks[chunk_pos] = chunk
         return chunk
 
-    def get_chunk(self, chunk_pos) -> Chunk | None:
-        if chunk_pos not in self._chunks:
-            self._chunks[chunk_pos] = self._load_chunk(chunk_pos)
-        return self._chunks[chunk_pos]
-
-    def is_passable(self, x, y, z):
-        if y & ~255:  # 0 <= y < 256
+    def is_passable(self, pos: Point3D) -> bool:
+        if pos.y & ~255:  # 0 <= y < 256
             return False
 
-        chunk = self.get_chunk(chunkPos(x, z))
-        return False if chunk is None else chunk.is_passable(x, y, z)
+        chunk = self._chunks.get(pos.chunk_pos(), self._load_chunk(pos.chunk_pos()))
+
+        return False if chunk is None else chunk.is_passable(pos)
 
     @staticmethod
     def _get_stored_blockmap() -> dict:
@@ -111,23 +105,5 @@ class Blockmap:
                 with util.NoGC():
                     pickle.dump(self._chunks, fp)
 
-    def chunkCount(self):
+    def chunkCount(self) -> int:
         return sum(self._chunks[k] is not None for k in self._chunks)
-
-    def loaded_chunks(self):
-        return [k for k in self._chunks if self._chunks[k] is not None]
-
-
-def region_rel_chunk_pos(x: int, z: int):
-    """Get the coordinates of the chunk in the region file"""
-    return x & 31, z & 31
-
-
-def region_pos(x: int, z: int):
-    """Get the region of a chunk"""
-    return x >> 5, z >> 5
-
-
-def chunkPos(x: int, z: int):
-    """Get the chunk coordinates of a normal coordinate"""
-    return x >> 4, z >> 4
