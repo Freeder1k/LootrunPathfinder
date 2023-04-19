@@ -28,7 +28,7 @@ class Section:
     def is_passable(self, x, y, z):
         if self._blocks is None:
             return False
-        return self._blocks[y * 16 * 16 + z * 16 + x]
+        return self._blocks[(y << 8) | (z << 4) | x]
 
     @staticmethod
     def _data_generator(nbt_data: nbt.NBTFile) -> Generator[bool, None, None]:

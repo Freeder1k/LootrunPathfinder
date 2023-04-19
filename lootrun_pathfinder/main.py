@@ -25,9 +25,7 @@ def main():
     Blockmap.init_instance(Lock())
     Blockmap.get_instance().load()
 
-    with Blockmap.get_instance().lock:
-        # wait for load to finish
-        pass
+    util.dlog(Blockmap.get_instance().lock)
 
     util.log("Calculating distance matrix...")
     distance_matrix = np.array(dist_matrix.calculate_distance_matrix(data))
@@ -35,9 +33,7 @@ def main():
     if len(unknown_distances) > 0:
         util.log("Couldn't calculate distances for chests:", unknown_distances)
 
-    with Blockmap.get_instance().lock:
-        # wait for load to finish
-        pass
+    util.dlog(Blockmap.get_instance().lock)
 
     if config.SOLVE_TSP_EXTERNALLY:
         sol_file = input("Input solution file: ")
@@ -53,7 +49,6 @@ def main():
     points = [{"x": point_data[i][0] + 0.5, "y": point_data[i][1] + 0.5, "z": point_data[i][2] + 0.5} for i in
               range(len(point_data)) if point_data[i - 1] != point_data[i]]
     chests = [{"x": int(data[i][0]), "y": int(data[i][1]), "z": int(data[i][2])} for i in permutation]
-
 
     note1 = {"location": chests[0],
              "note": "Chest count: " + str(len(chests)) + "\nTotal distance: " + str(total_dist / 10)}

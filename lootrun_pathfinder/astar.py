@@ -14,6 +14,8 @@ T = TypeVar("T")
 Node = tuple[int, int, int]
 
 
+# TODO chunk based pre-heuristic
+
 @dataclass
 class NodeData:
     dist: int
@@ -61,7 +63,7 @@ class AstarTask:
         return False
 
     def _h(self, n: Node) -> int:
-        return heuristics.h(n, self._next_goal, self._close_teleports, self._close_teleport_dists)
+        return heuristics.h(n, self._next_goal, self._backwards_path, self._close_teleports, self._close_teleport_dists)
 
     def _is_goal(self, n: Node) -> bool:
         if int(time.time()) > self._timeout_time:
@@ -74,7 +76,6 @@ class AstarTask:
         return n in self._data and self._data[n].scanned
 
     def _get_neighbors(self, n: Node) -> list[tuple[Node, int]]:
-        # TODO chunk skipping maybe
         x, y, z = n
         neighbors = []
 
@@ -92,7 +93,7 @@ class AstarTask:
 
         up = (x, y + 1, z)
         down = (x, y - 1, z)
-        if self._backwards_path:
+        if not self._backwards_path:
             if not self._too_far(up) and self._blockmap.is_passable(*up):
                 cost = config.ASTAR_UP_COST
                 if not self._too_far(down) and self._blockmap.is_passable(*down):
@@ -113,7 +114,7 @@ class AstarTask:
                 cost = config.ASTAR_UP_COST
                 if config.ASTAR_BAD_HEIGHT > 2:
                     cost = config.ASTAR_BAD_HEIGHT_COST
-                    for y_d in range(2, config.ASTAR_BAD_HEIGHT + 2):
+                    for y_d in range(2, config.ASTAR_BAD_HEIGHT + 1):
                         if self._too_far((x, y - y_d, z)) or not self._blockmap.is_passable(x, y - y_d, z):
                             cost = config.ASTAR_UP_COST
                             break
@@ -167,7 +168,8 @@ class AstarTask:
                 self._next_goal = goal
                 self._timeout_time = int(time.time()) + timeout
                 self._recalculate_f_cost()
-                self._close_teleport_dists = heuristics.calculate_teleport_heuristics(goal, self._close_teleports)
+                self._close_teleport_dists = heuristics.calculate_teleport_heuristics(goal, self._backwards_path,
+                                                                                      self._close_teleports)
                 self._find_path()
                 if self._timed_out:
                     self._timed_out_goals.add(goal)

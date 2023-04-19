@@ -71,7 +71,7 @@ def blockmap_test2():
     blockmap1.load()
 
     #for chunk in blockmap1.chunks:
-        #blockmap2.load_chunk(chunk)
+        #blockmap2.get_chunk(chunk)
 
 
 def blockmap_test3():

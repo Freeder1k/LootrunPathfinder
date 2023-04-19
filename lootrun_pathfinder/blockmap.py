@@ -1,5 +1,4 @@
 import _pickle as pickle
-import math
 import os
 import sys
 from multiprocessing import Lock
@@ -11,6 +10,8 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lootrun_pathfinder import util
 from lootrun_pathfinder.chunk import Chunk
 
+
+# TODO create region system
 
 class Blockmap:
     _INSTANCE = None
@@ -41,10 +42,7 @@ class Blockmap:
     def get_instance(cls):
         return cls._INSTANCE
 
-    def get_chunk(self, chunk_pos) -> Chunk | None:
-        if chunk_pos in self._chunks:
-            return self._chunks[chunk_pos]
-
+    def _load_chunk(self, chunk_pos) -> Chunk | None:
         chunk_x, chunk_z = chunk_pos
 
         chunk_region = region_pos(chunk_x, chunk_z)
@@ -73,18 +71,16 @@ class Blockmap:
         sys.stdout.write("\r                                             \r")
         return chunk
 
-    def load_chunk(self, chunk_pos):
+    def get_chunk(self, chunk_pos) -> Chunk | None:
         if chunk_pos not in self._chunks:
-            self._chunks[chunk_pos] = self.get_chunk(chunk_pos)
+            self._chunks[chunk_pos] = self._load_chunk(chunk_pos)
         return self._chunks[chunk_pos]
 
     def is_passable(self, x, y, z):
-        # if self.minx > x or x > self.maxx or 0 > y or y > 255 or self.minz > z or z > self.maxz:
-        #    return False
-        if 0 > y or y > 255:
+        if y & ~255:  # 0 <= y < 256
             return False
 
-        chunk = self.load_chunk(chunkPos(x, z))
+        chunk = self.get_chunk(chunkPos(x, z))
         return False if chunk is None else chunk.is_passable(x, y, z)
 
     @staticmethod
@@ -122,16 +118,16 @@ class Blockmap:
         return [k for k in self._chunks if self._chunks[k] is not None]
 
 
-def region_rel_chunk_pos(x, z):
-    """Get the coordinates of the chunk.py in the region file"""
+def region_rel_chunk_pos(x: int, z: int):
+    """Get the coordinates of the chunk in the region file"""
     return x & 31, z & 31
 
 
-def region_pos(x, z):
-    """Get the region of a chunk.py"""
+def region_pos(x: int, z: int):
+    """Get the region of a chunk"""
     return x >> 5, z >> 5
 
 
-def chunkPos(x, z):
-    """Get the chunk.py coordinates of a normal coordinate"""
-    return math.floor(x / 16), math.floor(z / 16)
+def chunkPos(x: int, z: int):
+    """Get the chunk coordinates of a normal coordinate"""
+    return x >> 4, z >> 4

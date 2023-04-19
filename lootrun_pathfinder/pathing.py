@@ -71,8 +71,8 @@ def _single_path(p1, p2, i, j, o_len):
 
 
 def _mp_initializer(lock: mp.Lock, barrier: mp.Barrier):
-    barrier.wait()
     block_map = Blockmap.init_instance(lock)
+    barrier.wait()
     block_map.load()
     global _chunk_count
     _chunk_count = block_map.chunkCount()
@@ -105,6 +105,7 @@ def calculate_path(data, permutation, dist_data):
                 point_data += path
                 total_dist += p_len
     else:
+        Blockmap.get_instance().load()
         for i in range(len(data) - 1):
             (path, p_len) = _single_path(data[permutation[i]], data[permutation[i + 1]], permutation[i],
                                          permutation[i + 1], dist_data[permutation[i]][permutation[i + 1]])

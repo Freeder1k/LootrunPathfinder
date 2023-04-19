@@ -61,8 +61,8 @@ def _calc_dists(data, i, goals, backwards=False):
 
 
 def _mp_initializer(lock: mp.Lock, barrier: mp.Barrier):
-    barrier.wait()
     block_map = Blockmap.init_instance(lock)
+    barrier.wait()
     block_map.load()
     global _chunk_count
     _chunk_count = block_map.chunkCount()
@@ -122,12 +122,14 @@ def calculate_distance_matrix(data):
             dist_dict.update({make_tuple(k1): {make_tuple(k2): v2 for k2, v2 in v1.items()}
                               for k1, v1 in json.load(f).items()})
 
-    tp_heuristics = {p: heuristics.calculate_teleport_heuristics(p, config.TELEPORTS) for p in data}
+    tp_heuristics = {p: heuristics.calculate_teleport_heuristics(p, False, config.TELEPORTS) for p in data}
 
-    init_barrier = mp.Barrier(config.MULTIPROCESSING_PROCESS_COUNT)
+    init_barrier = mp.Barrier(config.MULTIPROCESSING_PROCESS_COUNT + 1)
     p_count = max(1, min(config.MULTIPROCESSING_PROCESS_COUNT, os.cpu_count()))
     with mp.Pool(processes=p_count, initializer=_mp_initializer,
                  initargs=(Blockmap.get_instance().lock, init_barrier)) as pool:
+        init_barrier.wait()
+
         res = {}
         all_goals = {}
         for i, p1 in enumerate(data):
@@ -178,7 +180,6 @@ def calculate_distance_matrix(data):
                     with open(data_file, "w") as f:
                         json.dump({str(k1): {str(k2): v2 for k2, v2 in v1.items()} for k1, v1 in dist_dict.items()},
                                   f, indent=4)
-
 
     util.log("Storing final distance data...")
     with open(data_file, "w") as f:
