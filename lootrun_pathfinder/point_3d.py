@@ -58,6 +58,9 @@ class Point3D:
             case _:
                 raise IndexError(f"Index {index} out of bounds for Point3D.")
 
+    def __len__(self):
+        return 3
+
     def __iter__(self):
         yield self.x
         yield self.y
@@ -65,6 +68,9 @@ class Point3D:
 
     def __repr__(self):
         return f"({self.x}, {self.y}, {self.z})"
+
+    def __hash__(self):
+        return hash((self.x, self.y, self.z))
 
     def transposed(self, dx: int = 0, dy: int = 0, dz: int = 0) -> Point3D:
         """Return a new point that is transposed (moved) from the original point by the specified distance(s)."""

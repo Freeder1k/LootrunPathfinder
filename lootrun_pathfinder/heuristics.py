@@ -12,7 +12,7 @@ def calculate_teleport_heuristics(goal: Point3D, teleport_dict: dict[Point3D, Po
     Creates a reversed graph of all distances between teleport nodes where c(tp_to, tp_from)=0 and runs dijkstra to
      find the shortest distance from the goal to each teleport.
      Returns a dictionary of all keys in teleport_dict and their heuristic distance to the goal.
-     If reverse is set to true the result is the distance *from* the goal.
+     If reverse is set to true the result is the distance *from* the goal. teleport_dict should be reversed too then.
     """
     edges = {}
 

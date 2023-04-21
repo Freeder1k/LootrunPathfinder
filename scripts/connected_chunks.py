@@ -73,7 +73,7 @@ def _is_close(path):
 
 def calculate_connected_chunks(blockmap1):
     chunks = set(blockmap1.loaded_chunks())
-    chunk_count = blockmap1.chunkCount()
+    chunk_count = blockmap1.node_count()
     chunk_dists = {}
     i = 0
     total = len(chunks)
@@ -100,10 +100,10 @@ def calculate_connected_chunks(blockmap1):
 
         sys.stdout.write("\r                                                                  \r")
 
-        if blockmap1.chunkCount() > 10 + chunk_count:
+        if blockmap1.node_count() > 10 + chunk_count:
             print("storing chunks...")
             blockmap1.store()
-            chunk_count = blockmap1.chunkCount()
+            chunk_count = blockmap1.node_count()
 
     with open("../data/other/connected_chunks.json", "w") as f:
         json.dump({str(k1): {str(k2): list(v2) for k2, v2 in v1.items()} for k1, v1 in chunk_dists.items()}, f,

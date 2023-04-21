@@ -53,7 +53,7 @@ def main():
     p_len = pfinder.get_dist(p2)
     print(p_len)
 
-    pfinder = astar.AstarTask(p2, True, block_map, backwards_path=True)
+    pfinder = astar.AstarTask(p2, True, block_map, reverse=True)
     pfinder.run(config.LOOTRUN_PATH_TIMEOUT, p1)
     path2 = pfinder.get_path(p1)
     p_len = pfinder.get_dist(p1)

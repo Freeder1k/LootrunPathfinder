@@ -1,109 +1,88 @@
-import _pickle as pickle
 import os
 import sys
-from multiprocessing import Lock
-
-import anvil
-from anvil.errors import ChunkNotFound
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from lootrun_pathfinder import util
-from lootrun_pathfinder.chunk import Chunk
+from lootrun_pathfinder import heuristics, config, block_manager
 from lootrun_pathfinder.point_3d import Point3D
+from lootrun_pathfinder.graph import Graph
 
 
-# TODO create region system
-
-class Blockmap:
-    _INSTANCE = None
-
-    def __init__(self, lock: Lock):
+class Blockmap(Graph):
+    def __init__(self, teleports: dict[Point3D, Point3D] = None,
+                 teleport_heuristics: dict[Point3D, dict[Point3D, int]] = None, reverse: bool = False):
         """
-        This class supports singleton functionality (see method :func:`blockmap.Blockmap.get_instance`)
-
+        A `Graph` of the blocks in a minecraft world.
         Parameters
         ----------
-        lock
-            The lock to use when multiple instances are used while multiprocessing.
+        teleports
+            A dictionary of all teleports in the form {teleport_from: teleport_to}
+        teleport_heuristics
+            A dictionary of the teleport heuristic for POI in the form {poi: {teleport_from, h_cost}}
+             (see `heuristics.calculate_teleport_heuristics`)
+        reverse
+            If everything should be calculated in reverse (teleports has to be reverse beforehand)
         """
-        self._regions = {}
-        self._chunks = {}
-        self.lock = lock
+        self.teleports = teleports if teleports is not None else {}
+        self.teleport_heuristics = teleport_heuristics
+        self.reverse = reverse
 
-    @classmethod
-    def init_instance(cls, lock: Lock):
-        if cls._INSTANCE is not None:
-            util.elog("There is already a blockmap instance.")
+    def get_neighbors(self, p: Point3D) -> list[tuple[Point3D, int]]:
+        neighbors = []
+
+        cardinal = (p.transposed(dx=1), p.transposed(dz=1), p.transposed(dx=-1), p.transposed(dz=-1))
+        cardinal_incl = [False, False, False, False]
+        for i, n in enumerate(cardinal):
+            if block_manager.is_passable(n):
+                neighbors.append((n, 10))
+                cardinal_incl[i] = True
+
+        corners = (p.transposed(dx=1, dz=-1), p.transposed(dx=1, dz=1), p.transposed(dx=-1, dz=1),
+                   p.transposed(dx=-1, dz=-1))
+        for i, c in enumerate(corners):
+            if cardinal_incl[i - 1] and cardinal_incl[i] and block_manager.is_passable(c):
+                neighbors.append((c, 14))
+
+        up = p.transposed(dy=1)
+        down = p.transposed(dy=-1)
+        if not self.reverse:
+            if block_manager.is_passable(up):
+                cost = config.ASTAR_UP_COST
+                if block_manager.is_passable(down):
+                    neighbors.append((down, 10))
+                    if config.ASTAR_BAD_HEIGHT > 2:
+                        cost = config.ASTAR_BAD_HEIGHT_COST
+                        for y_d in range(2, config.ASTAR_BAD_HEIGHT):
+                            c_pos = p.transposed(dy=-y_d)
+                            if not block_manager.is_passable(c_pos):
+                                cost = config.ASTAR_UP_COST
+                                break
+                neighbors.append((up, cost))
+            elif block_manager.is_passable(down):
+                neighbors.append((down, 10))
         else:
-            util.dlog("Creating new blockmap instance.")
-            cls._INSTANCE = cls(lock)
-        return cls._INSTANCE
+            if block_manager.is_passable(up):
+                neighbors.append((up, 10))
+            if block_manager.is_passable(down):
+                cost = config.ASTAR_UP_COST
+                if config.ASTAR_BAD_HEIGHT > 2:
+                    cost = config.ASTAR_BAD_HEIGHT_COST
+                    for y_d in range(2, config.ASTAR_BAD_HEIGHT + 1):
+                        c_pos = p.transposed(dy=-y_d)
+                        if not block_manager.is_passable(c_pos):
+                            cost = config.ASTAR_UP_COST
+                            break
+                neighbors.append((down, cost))
 
-    @classmethod
-    def get_instance(cls):
-        return cls._INSTANCE
+        if p in self.teleports:
+            neighbors.append((self.teleports[p], 10))
 
-    def _load_chunk(self, chunk_pos) -> Chunk | None:
-        chunk_x, chunk_z = chunk_pos
-        chunk_region = (chunk_x >> 5, chunk_z >> 5)
+        return neighbors
 
-        if chunk_region not in self._regions:
-            try:
-                self._regions[chunk_region] = anvil.Region.from_file(
-                    '../data/regions/r.' + str(chunk_region[0]) + '.' + str(chunk_region[1]) + '.mca')
-            except FileNotFoundError:
-                util.log("Region (" + str(chunk_region[0]) + ", " + str(chunk_region[1]) + ") not found!")
-                self._regions[chunk_region] = None
+    # TODO chunk based pre-heuristic
+    def h(self, n1, n2) -> int:
+        if not n2 in self.teleport_heuristics:
+            self.teleport_heuristics[n2] = heuristics.calculate_teleport_heuristics(n2, self.teleports, self.reverse)
+        return heuristics.h(n1, n2, self.teleport_heuristics[n2], self.reverse)
 
-        if self._regions[chunk_region] is None:
-            return None
-
-        sys.stdout.write("\rReading chunk (" + str(chunk_x) + ", " + str(chunk_z) + ")")
-        try:
-            chunk = Chunk.from_region(self._regions[chunk_region], chunk_x & 31, chunk_z & 31)
-        except anvil.errors.ChunkNotFound:
-            util.log("Chunk (" + str(chunk_x) + ", " + str(chunk_z) + ") not found!")
-            return None
-
-        sys.stdout.write("\r                                                       \r")
-        self._chunks[chunk_pos] = chunk
-        return chunk
-
-    def is_passable(self, pos: Point3D) -> bool:
-        if pos.y & ~255:  # 0 <= y < 256
-            return False
-
-        chunk = self._chunks.get(pos.chunk_pos(), self._load_chunk(pos.chunk_pos()))
-
-        return False if chunk is None else chunk.is_passable(pos)
-
-    @staticmethod
-    def _get_stored_blockmap() -> dict:
-        res = None
-        if os.path.exists("../data/blockmap.pkl"):
-            with open("../data/blockmap.pkl", "rb") as fp:
-                with util.NoGC():
-                    res = pickle.load(fp)
-        return {} if res is None else res
-
-    def load(self):
-        with self.lock:
-            self._chunks.update(self._get_stored_blockmap())
-
-    def store(self):
-        with self.lock:
-            data = self._get_stored_blockmap()
-            data.update(self._chunks)
-            with open("../data/blockmap.pkl", "wb") as fp:
-                with util.NoGC():
-                    pickle.dump(data, fp)
-
-    def load_and_store(self):
-        with self.lock:
-            self._chunks.update(self._get_stored_blockmap())
-            with open("../data/blockmap.pkl", "wb") as fp:
-                with util.NoGC():
-                    pickle.dump(self._chunks, fp)
-
-    def chunkCount(self) -> int:
-        return sum(self._chunks[k] is not None for k in self._chunks)
+    def node_count(self) -> int:
+        return block_manager.chunk_count()

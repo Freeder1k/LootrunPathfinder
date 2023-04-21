@@ -4,14 +4,15 @@ import os
 import sys
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from lootrun_pathfinder import astar, config, util, heuristics
+from lootrun_pathfinder import astar, config, util, heuristics, block_manager, algorithms
 from lootrun_pathfinder.blockmap import Blockmap
-from lootrun_pathfinder.algorithms import floyd_warshall
 from lootrun_pathfinder.point_3d import Point3D
 
-_chunk_count = 0
 terminated = False
 data_file = "../lootrun_dists.json"
+g_tp_heuristics = {}
+g_reverse_tp_heuristics = {}
+g_chests = []
 
 
 def _save_as_tsp(distance_matrix):
@@ -54,31 +55,27 @@ def _dist_dict_to_json(dist_dict):
         json.dump({str(k1): {str(k2): v2 for k2, v2 in v1.items()} for k1, v1 in dist_dict.items()}, f, indent=4)
 
 
-def _calc_dists(data, i, goals, reverse=False):
+def _calc_dists(i, goals, reverse=False):
     try:
         global terminated
         if not terminated:
-            p1 = data[i]
-            block_map = Blockmap.get_instance()
+            p1 = g_chests[i]
+            block_map = Blockmap({v: k for k, v in config.TELEPORTS.items()}, g_reverse_tp_heuristics) \
+                if reverse else Blockmap(config.TELEPORTS, g_tp_heuristics)
 
-            pfinder = astar.AstarTask(p1, False, block_map, task_id=i, backwards_path=reverse)
+            pfinder = astar.AstarTask(p1, block_map, False, task_id=i)
 
             util.dlog("Running first A* iteration for chest", i, p1)
             pfinder.run(config.DIST_MATRIX_CHEST_PRIMARY_TIMEOUT, *goals)
             util.dlog("Running second A* iteration for chest", i, p1)
             pfinder.run(config.DIST_MATRIX_CHEST_SECONDARY_TIMEOUT, *goals)
 
-            global _chunk_count
-            if block_map.chunkCount() > 100 + _chunk_count:
-                block_map.load_and_store()
-                _chunk_count = block_map.chunkCount()
-
             if reverse:
                 util.log("Finished calculating reverse distances to chest", i, p1)
             else:
                 util.log("Finished calculating distances from chest", i, p1)
 
-            return [pfinder.get_dist(p2) for p2 in data]
+            return [pfinder.get_dist(p2) for p2 in g_chests]
         else:
             return None
     except KeyboardInterrupt:
@@ -87,10 +84,10 @@ def _calc_dists(data, i, goals, reverse=False):
         return None
 
 
-def _get_goals(p1, data, dist_dict, tp_heuristics):
+def _get_goals(p1, chests, dist_dict, tp_heuristics):
     h_dists = [
         (p2, heuristics.h(p1, p2, teleport_heuristics=tp_heuristics[p2]))
-        for p2 in data]
+        for p2 in chests]
     sorted_dists = sorted(h_dists, key=lambda t: t[1])
     return [p2 for p2, d in
             sorted_dists[0:min(len(sorted_dists), config.DIST_MATRIX_MAX_DIST_CALCULATIONS)]
@@ -98,16 +95,39 @@ def _get_goals(p1, data, dist_dict, tp_heuristics):
             or (config.DIST_MATRIX_RECALCULATE_UNKNOWN_DISTS and dist_dict[p1][p2] == -1)]
 
 
-def _mp_initializer(lock: mp.Lock, barrier: mp.Barrier):
-    block_map = Blockmap.init_instance(lock)
-    block_map.load()
-    global _chunk_count
-    _chunk_count = block_map.chunkCount()
+def _mp_initializer(lock: mp.Lock, barrier: mp.Barrier, chests: list[Point3D]):
+    block_manager.lock = lock
+    block_manager.load()
+    util.dlog(f"Loaded {block_manager.chunk_count()} chunks.")
+    global g_tp_heuristics, g_reverse_tp_heuristics
+    g_tp_heuristics = {p: heuristics.calculate_teleport_heuristics(p, config.TELEPORTS, False) for p in chests}
+    reverse_teleports = {v: k for k, v in config.TELEPORTS.items()}
+    g_reverse_tp_heuristics = {p: heuristics.calculate_teleport_heuristics(p, reverse_teleports, True) for p in
+                               chests}
+    global g_chests
+    g_chests = chests
     barrier.wait()
 
 
-def calculate_distance_matrix(chest_data: list[Point3D]) -> list[list[int]]:
-    dist_dict = {p: {} for p in chest_data}
+def calculate_distance_matrix(chests: list[Point3D]) -> list[list[int]]:
+    """
+    Calculates a distance matrix for the chests in chest_data. This is done by first calculating the distances to the
+    closest `config.DIST_MATRIX_MAX_DIST_CALCULATIONS` chests, then calculating the reverse distance for each chest
+    that it didn't find the distance for and finally running ford fulkerson on that result to get an estimate for the
+    rest of the distances.
+    This function also saves the calculated distances in a dictionary format to `data_file` and creates a tsp file
+    for the asymmetric tsp and one where it is converted to a symmetric tsp.
+    Parameters
+    ----------
+    chests
+        The chests to calculate the distances for.
+    Returns
+    -------
+    list[list[int]]
+        A matrix A of size NxN where N = len(chest_data) and A[i][j] corresponds to the distance of chest_data[i] to
+        chest_data[j]
+    """
+    dist_dict = {p: {} for p in chests}
 
     if os.path.exists(data_file):
         with open(data_file, "r") as f:
@@ -115,31 +135,30 @@ def calculate_distance_matrix(chest_data: list[Point3D]) -> list[list[int]]:
                                   {Point3D.from_str(k2): v2 for k2, v2 in v1.items()}
                               for k1, v1 in json.load(f).items()})
 
-    tp_heuristics = {p: heuristics.calculate_teleport_heuristics(p, config.TELEPORTS, False) for p in chest_data}
-
     p_count = max(1, min(config.MULTIPROCESSING_PROCESS_COUNT, os.cpu_count()))
     init_barrier = mp.Barrier(p_count + 1)
     with mp.Pool(processes=p_count,
                  initializer=_mp_initializer,
-                 initargs=(Blockmap.get_instance().lock, init_barrier)
+                 initargs=(block_manager.lock, init_barrier, chests)
                  ) as pool:
         init_barrier.wait()
 
         util.log("Calculating distances...")
 
-        goals = {p1: _get_goals(p1, chest_data, dist_dict, tp_heuristics) for p1 in chest_data}
-        res = {p1: pool.apply_async(_calc_dists, args=(chest_data, i, goals[p1])) for i, p1 in enumerate(chest_data)
+        tp_heuristics = {p: heuristics.calculate_teleport_heuristics(p, config.TELEPORTS, False) for p in chests}
+        goals = {p1: _get_goals(p1, chests, dist_dict, tp_heuristics) for p1 in chests}
+        res = {p1: pool.apply_async(_calc_dists, args=(chests, i, goals[p1])) for i, p1 in enumerate(chests)
                if len(goals[p1]) > 0}
 
-        for i, p1 in enumerate(chest_data):
+        for i, p1 in enumerate(chests):
             if p1 not in res:
-                for p2 in chest_data:
+                for p2 in chests:
                     if p2 not in dist_dict[p1]:
                         dist_dict[p1][p2] = -1
             else:
                 dists = res[p1].get()
 
-                for j, p2 in enumerate(chest_data):
+                for j, p2 in enumerate(chests):
                     if p2 not in dist_dict[p1] or dists[j] < dist_dict[p1][p2] or dist_dict[p1][p2] == -1:
                         dist_dict[p1][p2] = dists[j]
 
@@ -150,15 +169,16 @@ def calculate_distance_matrix(chest_data: list[Point3D]) -> list[list[int]]:
 
         util.log("Calculating reverse distances...")
 
-        goals = {p1: [p2 for p2 in chest_data if p1 in goals[p2] and dist_dict[p2][p1] == -1] for p1 in chest_data}
-        res = {p1: pool.apply_async(_calc_dists, args=(chest_data, i, goals[p1], True)) for i, p1 in enumerate(chest_data)
+        goals = {p1: [p2 for p2 in chests if p1 in goals[p2] and dist_dict[p2][p1] == -1] for p1 in chests}
+        res = {p1: pool.apply_async(_calc_dists, args=(chests, i, goals[p1], True)) for i, p1 in
+               enumerate(chests)
                if len(goals[p1]) > 0}
 
-        for i, p1 in enumerate(chest_data):
+        for i, p1 in enumerate(chests):
             if p1 in res:
                 dists = res[p1].get()
 
-                for j, p2 in enumerate(chest_data):
+                for j, p2 in enumerate(chests):
                     if p1 not in dist_dict[p2] or dists[j] < dist_dict[p2][p1] or dist_dict[p2][p1] == -1:
                         dist_dict[p2][p1] = dists[j]
 
@@ -170,8 +190,9 @@ def calculate_distance_matrix(chest_data: list[Point3D]) -> list[list[int]]:
     util.log("Storing final distance data...")
     _dist_dict_to_json(dist_dict)
 
-    matrix = floyd_warshall(
-        [[dist_dict[p1][p2] if dist_dict[p1][p2] >= 0 else config.UNKNOWN_PATH_COST for p2 in chest_data] for p1 in chest_data])
+    matrix = algorithms.floyd_warshall(
+        [[dist_dict[p1][p2] if dist_dict[p1][p2] >= 0 else config.UNKNOWN_PATH_COST for p2 in chests] for p1 in
+         chests])
 
     util.log("Writing distance matrix to tsp files.")
     _save_as_tsp(matrix)

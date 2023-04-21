@@ -1,19 +1,10 @@
 import gc
-import math
 import os
 import sys
 from datetime import datetime
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lootrun_pathfinder import config
-
-
-def dist(p1, p2):
-    """Calculate the distance between to n-dimensional points."""
-    if len(p1) != len(p2):
-        return -1
-    dp = [p2[i] - p1[i] for i in range(len(p1))]
-    return math.hypot(*dp)
 
 
 def log(*args):
@@ -47,7 +38,7 @@ class NoGC:
     """
 
     def __enter__(self):
-        gc.enable()
+        gc.disable()
 
     def __exit__(self, *args):
-        gc.disable()
+        gc.enable()

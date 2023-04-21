@@ -18,7 +18,7 @@ def astar_test():
 
     util.log("Reading saved blockmap...")
     blockmap1.load()
-    util.log(blockmap1.chunkCount(), "chunks loaded")
+    util.log(blockmap1.node_count(), "chunks loaded")
 
     p1 = (959, 96, -1149)
     p2 = (982, 73, -678)
