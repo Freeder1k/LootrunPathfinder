@@ -109,16 +109,21 @@ class AstarTask:
         goals
             The goals to run A* to.
         """
-        for goal in goals:
+        for i, goal in enumerate(goals):
             if not self._is_scanned(goal):
                 self._recalculate_f_cost(goal)
                 self._timeout_time = int(time.time()) + timeout
                 try:
                     res = self._run_to(goal)
-                    if not res:
-                        util.elog(f"No path from {self._start} to {goal} found. ID: {self._id}")
+                    if res:
+                        util.dlog(
+                            f"Path from {self._start} to {goal} found. ID: {self._id} Progress: ({i}/{len(goals)})")
+                    else:
+                        util.elog(
+                            f"No path from {self._start} to {goal} found. ID: {self._id} Progress: ({i}/{len(goals)})")
                 except TimeoutException:
-                    util.dlog(f"Timeout for path from {self._start} to {goal} ID: {self._id}")
+                    util.dlog(
+                        f"Timeout for path from {self._start} to {goal} ID: {self._id} Progress: ({i}/{len(goals)})")
                     self._timed_out_goals.add(goal)
 
         return self

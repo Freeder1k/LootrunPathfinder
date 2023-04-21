@@ -7,25 +7,25 @@ from lootrun_pathfinder.point_3d import Point3D
 
 # general config
 DEBUG = True
-MULTIPROCESSING_PROCESS_COUNT = 4
+MULTIPROCESSING_PROCESS_COUNT = 7
 LOG_FILE: Final = True
 LOG_FILE_NAME: Final = "../pfinder.log"
 
 # distance matrix config
-DIST_MATRIX_MAX_DIST_CALCULATIONS: Final = 10
-DIST_MATRIX_MAX_BACKWARDS_DIST_CALCULATIONS: Final = 5
-DIST_MATRIX_CHEST_PRIMARY_TIMEOUT: Final = 30
-DIST_MATRIX_CHEST_SECONDARY_TIMEOUT: Final = 2
+DIST_MATRIX_MAX_DIST_CALCULATIONS: Final = 20
+DIST_MATRIX_MAX_BACKWARDS_DIST_CALCULATIONS: Final = 20
+DIST_MATRIX_CHEST_PRIMARY_TIMEOUT: Final = 60
+DIST_MATRIX_CHEST_SECONDARY_TIMEOUT: Final = 5
 DIST_MATRIX_RECALCULATE_UNKNOWN_DISTS: Final = False
 
 # astar pathfinding config
-MAX_ASTAR_SEARCH_RADIUS: Final = 700  # astar searches in a square form and not a circle
+# TODO rename to something with blockmap
 ASTAR_BAD_HEIGHT = 7  # If there are this many blocks of air underneath a block the cost to go up is what is set below. Set to < 3 to ignore
 ASTAR_BAD_HEIGHT_COST = 100
 ASTAR_UP_COST = 20  # horizontal costs are 10 for reference
 
 # other config
-SOLVE_TSP_EXTERNALLY: Final = True  # note: the method used to solve the tsp here uses a heuristic approach and is pretty slow
+SOLVE_TSP_EXTERNALLY: Final = False  # note: the method used to solve the tsp here uses a heuristic approach and is pretty slow
 LOOTRUN_PATH_TIMEOUT: Final = 120
 MULTITHREAD_CHUNKLOADING: Final = True
 UNKNOWN_PATH_COST = 1000000
