@@ -63,7 +63,7 @@ class AstarTask:
         return False
 
     def _h(self, n: Node) -> int:
-        return heuristics.h(n, self._next_goal, self._backwards_path, self._close_teleports, self._close_teleport_dists)
+        return heuristics.h(n, self._next_goal, self._close_teleport_dists, self._backwards_path)
 
     def _is_goal(self, n: Node) -> bool:
         if int(time.time()) > self._timeout_time:
@@ -168,8 +168,8 @@ class AstarTask:
                 self._next_goal = goal
                 self._timeout_time = int(time.time()) + timeout
                 self._recalculate_f_cost()
-                self._close_teleport_dists = heuristics.calculate_teleport_heuristics(goal, self._backwards_path,
-                                                                                      self._close_teleports)
+                self._close_teleport_dists = heuristics.calculate_teleport_heuristics(goal, self._close_teleports,
+                                                                                      self._backwards_path)
                 self._find_path()
                 if self._timed_out:
                     self._timed_out_goals.add(goal)

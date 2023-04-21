@@ -1,20 +1,18 @@
 import os
 import sys
-from typing import TypeVar
-
-from lootrun_pathfinder.algorithms import dijkstra
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lootrun_pathfinder.point_3d import Point3D
-from lootrun_pathfinder import config
-
-T = TypeVar("T")
+from lootrun_pathfinder import algorithms
 
 
-def calculate_teleport_heuristics(goal: Point3D, backwards, teleport_dict: dict[Point3D: Point3D]):
+def calculate_teleport_heuristics(goal: Point3D, teleport_dict: dict[Point3D, Point3D], reverse: bool = False) -> dict[
+    Point3D, int]:
     """
-    Create a reversed graph of all distances between teleport nodes where c(tp_to, tp_from)=0 so that we can run
-     dijkstra to find the shortest distance from the goal to each teleport.
+    Creates a reversed graph of all distances between teleport nodes where c(tp_to, tp_from)=0 and runs dijkstra to
+     find the shortest distance from the goal to each teleport.
+     Returns a dictionary of all keys in teleport_dict and their heuristic distance to the goal.
+     If reverse is set to true the result is the distance *from* the goal.
     """
     edges = {}
 
@@ -22,46 +20,43 @@ def calculate_teleport_heuristics(goal: Point3D, backwards, teleport_dict: dict[
     nodes.update(teleport_dict.keys())
     nodes.update(teleport_dict.values())
 
-    for node in nodes:
-        dist_list = []
-        if node in teleport_dict.values():
-            for tp_from, tp_to in teleport_dict.items():
-                if tp_to == node:
-                    dist_list.append((tp_from, 0))
-                    break
-        else:
-            dist_list = [(node_to, node.dist(node_to) if not backwards else node_to.dist(node)) for node_to in nodes]
-        edges[node] = dist_list
+    edges[goal] = [(tp_to, tp_to.dist(goal) if not reverse else goal.dist(tp_to)) for tp_to in teleport_dict.values()]
+    for tp_from in teleport_dict.keys():
+        edges[tp_from] = [(tp_to, tp_to.dist(tp_from) if not reverse else tp_from.dist(tp_to))
+                          for tp_to in teleport_dict.values()]
+    for tp_from, tp_to in teleport_dict.items():
+        edges[tp_to] = [(tp_from, 0)]
 
-    min_dists = dijkstra(nodes, edges, goal)
+    min_dists = algorithms.dijkstra(nodes, edges, goal)
 
     return {node: dist for node, dist in min_dists.items() if node in teleport_dict.keys()}
 
 
-def h(p1, p2, backwards=False, teleport_dict: dict[T: T] = None, teleport_dists=None):
-    if teleport_dists is None:
-        if teleport_dict is None:
-            teleport_dict = config.TELEPORTS
-        teleport_dists = calculate_teleport_heuristics(p2, backwards, teleport_dict)
+def h(p1: Point3D, p2: Point3D, teleport_heuristics: dict[Point3D, int] = None, reverse: bool = False) -> int:
+    """
+    Calculate the heuristic distance between p1 and p2 taking teleports into account.
+    Parameters
+    ----------
+    p1
+        The start point.
+    p2
+        The goal point.
+    reverse
+        If the heuristic is calculated for a reverse path this should be set to True.
+    teleport_heuristics
+        A dictionary of the heuristic distance of each teleport to/from p2. Should be generated using
+        calculate_teleport_heuristics(p2, teleports, reverse)
+    Returns
+    -------
+    int
+        The heuristic distance to/from p1 to p2. This value is the minimum cost possible for an astar path between these
+         two points.
+    """
+    dist = p1.dist(p2) if reverse else p2.dist(p1)
 
-    dist = astar_dist(p1, p2, backwards)
-    for tp, d in teleport_dists.items():
-        if d < dist:
-            tp_dist = astar_dist(p1, tp, backwards)
-            dist = min(dist, tp_dist + d)
+    if teleport_heuristics is not None:
+        for tp, d in teleport_heuristics.items():
+            if d < dist:
+                tp_dist = p1.dist(tp) if reverse else tp.dist(p1)
+                dist = min(dist, tp_dist + d)
     return dist
-
-def astar_dist(p1, p2, backwards):
-    x = abs(p2[0] - p1[0])
-    y = p2[1] - p1[1]
-    if (y <= 0) ^ backwards:
-        y = abs(y)
-    else:
-        y = config.ASTAR_UP_COST * abs(y) / 10
-    z = abs(p2[2] - p1[2])
-    if x < z:
-        return 10 * y + 14 * x + 10 * (z - x)
-    else:
-        return 10 * y + 14 * z + 10 * (x - z)
-
-

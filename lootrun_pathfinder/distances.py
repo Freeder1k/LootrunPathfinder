@@ -89,7 +89,7 @@ def _calc_dists(data, i, goals, reverse=False):
 
 def _get_goals(p1, data, dist_dict, tp_heuristics):
     h_dists = [
-        (p2, heuristics.h(p1, p2, teleport_dists=tp_heuristics[p2]))
+        (p2, heuristics.h(p1, p2, teleport_heuristics=tp_heuristics[p2]))
         for p2 in data]
     sorted_dists = sorted(h_dists, key=lambda t: t[1])
     return [p2 for p2, d in
@@ -115,7 +115,7 @@ def calculate_distance_matrix(chest_data: list[Point3D]) -> list[list[int]]:
                                   {Point3D.from_str(k2): v2 for k2, v2 in v1.items()}
                               for k1, v1 in json.load(f).items()})
 
-    tp_heuristics = {p: heuristics.calculate_teleport_heuristics(p, False, config.TELEPORTS) for p in chest_data}
+    tp_heuristics = {p: heuristics.calculate_teleport_heuristics(p, config.TELEPORTS, False) for p in chest_data}
 
     p_count = max(1, min(config.MULTIPROCESSING_PROCESS_COUNT, os.cpu_count()))
     init_barrier = mp.Barrier(p_count + 1)
