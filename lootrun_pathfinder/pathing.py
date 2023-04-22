@@ -32,7 +32,7 @@ def _single_path(p1, p2, i, j, o_len):
             if path is None:
                 # Try the other way
                 pfinder = astar.AstarTask(p2,
-                                          Blockmap({v: k for k, v in config.TELEPORTS.items()}, g_reverse_tp_heuristics)
+                                          Blockmap({v: k for k, v in config.TELEPORTS.items()}, g_reverse_tp_heuristics, True)
                                           , True, task_id=i)
                 pfinder.run(config.LOOTRUN_PATH_TIMEOUT, p1)
                 path = pfinder.get_path(p1)
