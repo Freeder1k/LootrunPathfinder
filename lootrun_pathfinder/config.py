@@ -25,8 +25,8 @@ ASTAR_BAD_HEIGHT_COST = 100
 ASTAR_UP_COST = 20  # horizontal costs are 10 for reference
 
 # other config
-SOLVE_TSP_EXTERNALLY: Final = False  # note: the method used to solve the tsp here uses a heuristic approach and is pretty slow
-LOOTRUN_PATH_TIMEOUT: Final = 120
+SOLVE_TSP_EXTERNALLY: Final = True  # note: the method used to solve the tsp here uses a heuristic approach and is pretty slow
+LOOTRUN_PATH_TIMEOUT: Final = 30
 MULTITHREAD_CHUNKLOADING: Final = True
 UNKNOWN_PATH_COST = 1000000
 PASSABLE_BLOCKS: Final = ("minecraft:air", "minecraft:chest", "minecraft:structure_void")

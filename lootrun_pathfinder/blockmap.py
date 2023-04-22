@@ -80,7 +80,7 @@ class Blockmap(Graph):
 
     # TODO chunk based pre-heuristic
     def h(self, n1, n2) -> int:
-        if not n2 in self.teleport_heuristics:
+        if n2 not in self.teleport_heuristics:
             self.teleport_heuristics[n2] = heuristics.calculate_teleport_heuristics(n2, self.teleports, self.reverse)
         return heuristics.h(n1, n2, self.teleport_heuristics[n2], self.reverse)
 

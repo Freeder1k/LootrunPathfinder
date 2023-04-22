@@ -52,11 +52,11 @@ def h(p1: Point3D, p2: Point3D, teleport_heuristics: dict[Point3D, int] = None, 
         The heuristic distance to/from p1 to p2. This value is the minimum cost possible for an astar path between these
          two points.
     """
-    dist = p1.dist(p2) if reverse else p2.dist(p1)
+    dist = p1.dist(p2) if not reverse else p2.dist(p1)
 
     if teleport_heuristics is not None:
         for tp, d in teleport_heuristics.items():
             if d < dist:
-                tp_dist = p1.dist(tp) if reverse else tp.dist(p1)
+                tp_dist = p1.dist(tp) if not reverse else tp.dist(p1)
                 dist = min(dist, tp_dist + d)
     return dist

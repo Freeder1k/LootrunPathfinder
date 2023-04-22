@@ -117,13 +117,13 @@ class AstarTask:
                     res = self._run_to(goal)
                     if res:
                         util.dlog(
-                            f"Path from {self._start} to {goal} found. ID: {self._id} Progress: ({i}/{len(goals)})")
+                            f"Path from {self._start} to {goal} found. ID: {self._id} Progress: ({i+1}/{len(goals)})")
                     else:
                         util.elog(
-                            f"No path from {self._start} to {goal} found. ID: {self._id} Progress: ({i}/{len(goals)})")
+                            f"No path from {self._start} to {goal} found. ID: {self._id} Progress: ({i+1}/{len(goals)})")
                 except TimeoutException:
                     util.dlog(
-                        f"Timeout for path from {self._start} to {goal} ID: {self._id} Progress: ({i}/{len(goals)})")
+                        f"Timeout for path from {self._start} to {goal} ID: {self._id} Progress: ({i+1}/{len(goals)})")
                     self._timed_out_goals.add(goal)
 
         return self

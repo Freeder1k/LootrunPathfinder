@@ -41,7 +41,7 @@ def main():
     lootrun_file = f"../lootrun_d{total_dist}.json"
 
     util.log("Saving lootrun file...")
-    points_json = [{k: v + 0.5 for k, v in point_data[i].to_json()} for i in
+    points_json = [{k: v + 0.5 for k, v in point_data[i].to_json().items()} for i in
               range(len(point_data)) if point_data[i - 1] != point_data[i]]
     chests_json = [c.to_json() for c in chests]
 
