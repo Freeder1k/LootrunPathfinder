@@ -34,6 +34,7 @@ def _load_chunk(chunk_pos) -> Chunk | None:
             _regions[chunk_region] = None
 
     if _regions[chunk_region] is None:
+        _chunks[chunk_pos] = None
         return None
 
     sys.stdout.write("\rReading chunk (" + str(chunk_x) + ", " + str(chunk_z) + ")")
@@ -41,6 +42,7 @@ def _load_chunk(chunk_pos) -> Chunk | None:
         chunk = Chunk.from_region(_regions[chunk_region], chunk_x & 31, chunk_z & 31)
     except anvil.errors.ChunkNotFound:
         util.log("Chunk (" + str(chunk_x) + ", " + str(chunk_z) + ") not found!")
+        _chunks[chunk_pos] = None
         return None
 
     sys.stdout.write("\r                                                       \r")
@@ -90,7 +92,7 @@ def load():
 def store():
     with lock:
         data = _get_stored_blockdata()
-        data.update(_chunks)
+        data.update({k: v for k, v in _chunks.items() if v is not None})
         with open(file, "wb") as fp:
             with util.NoGC():
                 pickle.dump(data, fp)
@@ -101,8 +103,8 @@ def load_and_store():
         _chunks.update(_get_stored_blockdata())
         with open(file, "wb") as fp:
             with util.NoGC():
-                pickle.dump(_chunks, fp)
+                pickle.dump({k: v for k, v in _chunks.items() if v is not None}, fp)
 
 
 def chunk_count() -> int:
-    return sum(_chunks[k] is not None for k in _chunks)
+    return sum(v is not None for k, v in _chunks.items())
