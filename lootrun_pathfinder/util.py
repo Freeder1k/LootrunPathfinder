@@ -18,7 +18,7 @@ def log(*args):
 def dlog(*args):
     if config.DEBUG:
         print(end="\r")
-        print("\033[90;40m" + "[" + datetime.now().strftime("%H:%M:%S") + "] (DEBUG)", *args, end="\033[97;40m\n")
+        print("\033[90m" + "[" + datetime.now().strftime("%H:%M:%S") + "] (DEBUG)", *args, end="\033[97m\n")
         if config.LOG_FILE:
             with open(config.LOG_FILE_NAME, 'a') as f:
                 print("[" + datetime.now().strftime("%H:%M:%S") + "] (DEBUG)", *args, file=f)
@@ -26,7 +26,7 @@ def dlog(*args):
 
 def elog(*args):
     print(end="\r")
-    print("\033[91;40m" + "[" + datetime.now().strftime("%H:%M:%S") + "] (ERROR)", *args, end="\033[97;40m\n")
+    print("\033[91m" + "[" + datetime.now().strftime("%H:%M:%S") + "] (ERROR)", *args, end="\033[97m\n")
     if config.LOG_FILE:
         with open(config.LOG_FILE_NAME, 'a') as f:
             print("[" + datetime.now().strftime("%H:%M:%S") + "] (ERROR)", *args, file=f)
