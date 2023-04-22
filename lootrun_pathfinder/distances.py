@@ -60,7 +60,7 @@ def _calc_dists(i, goals, reverse=False):
         global terminated
         if not terminated:
             p1 = g_chests[i]
-            block_map = Blockmap({v: k for k, v in config.TELEPORTS.items()}, g_reverse_tp_heuristics) \
+            block_map = Blockmap({v: k for k, v in config.TELEPORTS.items()}, g_reverse_tp_heuristics, reverse) \
                 if reverse else Blockmap(config.TELEPORTS, g_tp_heuristics)
 
             pfinder = astar.AstarTask(p1, block_map, False, task_id=i)
