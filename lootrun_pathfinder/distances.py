@@ -84,15 +84,15 @@ def _calc_dists(i, goals, reverse=False):
         return None
 
 
-def _get_goals(p1, chests, dist_dict, tp_heuristics):
+def _get_goals(p1, chests, dist_dict, tp_heuristics, recalculate):
     h_dists = [
         (p2, heuristics.h(p1, p2, teleport_heuristics=tp_heuristics[p2]))
         for p2 in chests]
     sorted_dists = sorted(h_dists, key=lambda t: t[1])
     return [p2 for p2, d in
             sorted_dists[0:min(len(sorted_dists), config.DIST_MATRIX_MAX_DIST_CALCULATIONS)]
-            if not (p2 in dist_dict[p1])
-            or (config.DIST_MATRIX_RECALCULATE_UNKNOWN_DISTS and dist_dict[p1][p2] == -1)]
+            if p2 not in dist_dict[p1]
+            or (recalculate and dist_dict[p1][p2] == -1)]
 
 
 def _mp_initializer(lock: mp.Lock, barrier: mp.Barrier, chests: list[Point3D]):
@@ -146,7 +146,8 @@ def calculate_distance_matrix(chests: list[Point3D]) -> list[list[int]]:
         util.log("Calculating distances...")
 
         tp_heuristics = {p: heuristics.calculate_teleport_heuristics(p, config.TELEPORTS, False) for p in chests}
-        goals = {p1: _get_goals(p1, chests, dist_dict, tp_heuristics) for p1 in chests}
+        goals = {p1: _get_goals(p1, chests, dist_dict, tp_heuristics, config.DIST_MATRIX_RECALCULATE_UNKNOWN_DISTS)
+                 for p1 in chests}
         res = {p1: pool.apply_async(_calc_dists, args=(i, goals[p1])) for i, p1 in enumerate(chests)
                if len(goals[p1]) > 0}
 
@@ -171,7 +172,9 @@ def calculate_distance_matrix(chests: list[Point3D]) -> list[list[int]]:
 
         util.log("Calculating reverse distances...")
 
-        goals = {p1: [p2 for p2 in chests if p1 in goals[p2] and dist_dict[p2][p1] == -1] for p1 in chests}
+
+        goals2 = {p1: _get_goals(p1, chests, dist_dict, tp_heuristics, True) for p1 in chests}
+        goals = {p1: [p2 for p2 in chests if p1 in goals2[p2] and dist_dict[p2][p1] == -1] for p1 in chests}
         res = {p1: pool.apply_async(_calc_dists, args=(i, goals[p1], True)) for i, p1 in
                enumerate(chests)
                if len(goals[p1]) > 0}
