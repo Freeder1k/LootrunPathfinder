@@ -159,7 +159,8 @@ def calculate_distance_matrix(chests: list[Point3D]) -> list[list[int]]:
                 dists = res[p1].get()
 
                 for j, p2 in enumerate(chests):
-                    if p2 not in dist_dict[p1] or dists[j] < dist_dict[p1][p2] or dist_dict[p1][p2] == -1:
+                    if (dists[j] != -1) and (
+                            p2 not in dist_dict[p1] or dists[j] < dist_dict[p1][p2] or dist_dict[p1][p2] == -1):
                         dist_dict[p1][p2] = dists[j]
 
                 amount = len([d for d in dists if d != -1])
@@ -179,7 +180,8 @@ def calculate_distance_matrix(chests: list[Point3D]) -> list[list[int]]:
                 dists = res[p1].get()
 
                 for j, p2 in enumerate(chests):
-                    if p1 not in dist_dict[p2] or dists[j] < dist_dict[p2][p1] or dist_dict[p2][p1] == -1:
+                    if (dists[j] != -1) and (
+                            p1 not in dist_dict[p2] or dists[j] < dist_dict[p2][p1] or dist_dict[p2][p1] == -1):
                         dist_dict[p2][p1] = dists[j]
 
                 amount = len([d for d in dists if d != -1])
