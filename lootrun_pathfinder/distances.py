@@ -172,8 +172,9 @@ def calculate_distance_matrix(chests: list[Point3D]) -> list[list[int]]:
 
         util.log("Calculating reverse distances...")
 
-
-        goals2 = {p1: _get_goals(p1, chests, dist_dict, tp_heuristics, True) for p1 in chests}
+        goals2 = {
+            p1: _get_goals(p1, chests, dist_dict, tp_heuristics, config.DIST_MATRIX_RECALCULATE_UNKNOWN_REVERSE_DISTS)
+            for p1 in chests}
         goals = {p1: [p2 for p2 in chests if p1 in goals2[p2] and dist_dict[p2][p1] == -1] for p1 in chests}
         res = {p1: pool.apply_async(_calc_dists, args=(i, goals[p1], True)) for i, p1 in
                enumerate(chests)

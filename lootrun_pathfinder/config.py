@@ -14,9 +14,10 @@ LOG_FILE_NAME: Final = "../pfinder.log"
 # distance matrix config
 DIST_MATRIX_MAX_DIST_CALCULATIONS: Final = 20
 DIST_MATRIX_MAX_BACKWARDS_DIST_CALCULATIONS: Final = 20
-DIST_MATRIX_CHEST_PRIMARY_TIMEOUT: Final = 60
+DIST_MATRIX_CHEST_PRIMARY_TIMEOUT: Final = 90
 DIST_MATRIX_CHEST_SECONDARY_TIMEOUT: Final = 5
 DIST_MATRIX_RECALCULATE_UNKNOWN_DISTS: Final = False
+DIST_MATRIX_RECALCULATE_UNKNOWN_REVERSE_DISTS: Final = False
 
 # astar pathfinding config
 # TODO rename to something with blockmap
@@ -25,8 +26,8 @@ ASTAR_BAD_HEIGHT_COST = 100
 ASTAR_UP_COST = 20  # horizontal costs are 10 for reference
 
 # other config
-SOLVE_TSP_EXTERNALLY: Final = True  # note: the method used to solve the tsp here uses a heuristic approach and is pretty slow
-LOOTRUN_PATH_TIMEOUT: Final = 30
+SOLVE_TSP_EXTERNALLY: Final = False  # note: the method used to solve the tsp here uses a heuristic approach and is pretty slow
+LOOTRUN_PATH_TIMEOUT: Final = 120
 MULTITHREAD_CHUNKLOADING: Final = True
 UNKNOWN_PATH_COST = 1000000
 PASSABLE_BLOCKS: Final = ("minecraft:air", "minecraft:chest", "minecraft:structure_void")
