@@ -150,6 +150,11 @@ def calculate_distance_matrix(chests: list[Point3D]) -> list[list[int]]:
         res = {p1: pool.apply_async(_calc_dists, args=(i, goals[p1])) for i, p1 in enumerate(chests)
                if len(goals[p1]) > 0}
 
+        for p1 in chests:
+            for p2 in chests:
+                if p2 not in dist_dict[p1]:
+                    dist_dict[p1][p2] = -1
+
         for i, p1 in enumerate(chests):
             if p1 in res:
                 dists = res[p1].get()
@@ -184,11 +189,6 @@ def calculate_distance_matrix(chests: list[Point3D]) -> list[list[int]]:
                 util.dlog(f"Calculated {amount} distances to chest {i}.")
                 if amount > 0:
                     _dist_dict_to_json(dist_dict)
-
-        for p1 in chests:
-            for p2 in chests:
-                if p2 not in dist_dict[p1]:
-                    dist_dict[p1][p2] = -1
 
     util.log("Storing final distance data...")
     _dist_dict_to_json(dist_dict)
