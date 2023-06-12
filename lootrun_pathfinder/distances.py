@@ -91,8 +91,8 @@ def _get_goals(p1, chests, dist_dict, tp_heuristics, recalculate, reverse):
     sorted_dists = sorted(h_dists, key=lambda t: t[1])
     return [p2 for p2, d in
             sorted_dists[0:min(len(sorted_dists), config.DIST_MATRIX_MAX_DIST_CALCULATIONS)]
-            if p2 not in dist_dict[p1]
-            or (recalculate and ((dist_dict[p1][p2] == -1 and not reverse) or (dist_dict[p2][p1] == -1 and reverse)))]
+            if ((not reverse) and (p2 not in dist_dict[p1])) or (reverse and (p1 not in dist_dict[p2]))
+            or (recalculate and (((not reverse) and dist_dict[p1][p2] == -1) or (reverse and dist_dict[p2][p1] == -1)))]
 
 
 def _mp_initializer(lock: mp.Lock, barrier: mp.Barrier, chests: list[Point3D]):
