@@ -76,7 +76,8 @@ class Section:
                 data_len = 64
 
             palette_id = data & bits_mask
-            yield palette[palette_id]['Name'].value in config.PASSABLE_BLOCKS
+            block = palette[palette_id]['Name'].value
+            yield block in config.PASSABLE_BLOCKS
 
             index += 1
             data >>= bits
@@ -102,7 +103,8 @@ class Section:
             return impassable_section
 
         if 'data' not in section['block_states']:
-            if section['block_states']['palette'][0] in config.PASSABLE_BLOCKS:
+            block = section['block_states']['palette'][0]['Name']
+            if block in config.PASSABLE_BLOCKS:
                 return passable_section
             else:
                 return impassable_section

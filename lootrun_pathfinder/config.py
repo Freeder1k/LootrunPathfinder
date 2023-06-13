@@ -12,12 +12,12 @@ LOG_FILE: Final = True
 LOG_FILE_NAME: Final = "../pfinder.log"
 
 # distance matrix config
-DIST_MATRIX_MAX_DIST_CALCULATIONS: Final = 20
-DIST_MATRIX_MAX_BACKWARDS_DIST_CALCULATIONS: Final = 20
-DIST_MATRIX_CHEST_PRIMARY_TIMEOUT: Final = 90
-DIST_MATRIX_CHEST_SECONDARY_TIMEOUT: Final = 5
-DIST_MATRIX_RECALCULATE_UNKNOWN_DISTS: Final = False
-DIST_MATRIX_RECALCULATE_UNKNOWN_REVERSE_DISTS: Final = False
+DIST_MATRIX_MAX_DIST_CALCULATIONS: Final = 2  # 30
+DIST_MATRIX_MAX_BACKWARDS_DIST_CALCULATIONS: Final = 0  # 30
+DIST_MATRIX_CHEST_PRIMARY_TIMEOUT: Final = 10  # 120
+DIST_MATRIX_CHEST_SECONDARY_TIMEOUT: Final = 5  # 30
+DIST_MATRIX_RECALCULATE_UNKNOWN_DISTS: Final = True
+DIST_MATRIX_RECALCULATE_UNKNOWN_REVERSE_DISTS: Final = True
 
 # astar pathfinding config
 # TODO rename to something with blockmap
@@ -27,53 +27,64 @@ ASTAR_UP_COST = 20  # horizontal costs are 10 for reference
 
 # other config
 SOLVE_TSP_EXTERNALLY: Final = False  # note: the method used to solve the tsp here uses a heuristic approach and is pretty slow
-LOOTRUN_PATH_TIMEOUT: Final = 120
+LOOTRUN_PATH_TIMEOUT: Final = 180
 MULTITHREAD_CHUNKLOADING: Final = True
 UNKNOWN_PATH_COST = 1000000
-PASSABLE_BLOCKS: Final = ("minecraft:air", "minecraft:chest", "minecraft:structure_void")
+PASSABLE_BLOCKS: Final = {"minecraft:air",
+                          "minecraft:cave_air",
+                          "minecraft:void_air",
+                          "minecraft:structure_void",
+                          "minecraft:chest",
+                          "minecraft:lava",
+                          "minecraft:water",
+                          "minecraft:fire",
+                          "minecraft:oak_door",
+                          "minecraft:spruce_door",
+                          "minecraft:birch_door",
+                          "minecraft:jungle_door",
+                          "minecraft:acacia_door",
+                          "minecraft:dark_oak_door",
+                          "minecraft:wooden_door",
+                          "minecraft:iron_door",
+                          "minecraft:oak_trapdoor",
+                          "minecraft:trapdoor",
+                          "minecraft:iron_trapdoor",
+                          "minecraft:ladder",
+                          "minecraft:oak_button",
+                          "minecraft:wooden_button",
+                          "minecraft:stone_button",
+                          "minecraft:lever",
+                          "minecraft:grass",
+                          "minecraft:fern",
+                          "minecraft:tall_grass",
+                          "minecraft:large_fern",
+                          "minecraft:oak_sign",
+                          "minecraft:sign",
+                          "minecraft:torch",
+                          }
 TELEPORTS: Final = {Point3D(*k): Point3D(*v) for k, v in {
-    (839, 42, -721): (877, 83, -818),
-    (743, 145, -924): (740, 145, -924),
-    (722, 141, -982): (764, 157, -974),
-    (891, 85, -1113): (887, 85, -1118),
-    (977, 96, -1175): (947, 90, -1042),
-    (1355, 73, -1117): (1286, 107, -1042),
-    (1291, 81, -863): (1291, 82, -854),
-    (1234, 91, -1092): (1234, 106, -1035),
-    (1234, 106, -1035): (1234, 91, -1092),
-    (1210, 73, -1060): (1166, 85, -926),
-    (1166, 85, -926): (1210, 73, -1060),
-    (1242, 75, -957): (1222, 86, -986),
-    (1222, 86, -986): (1242, 75, -957),
-    (1223, 70, -1005): (1277, 83, -1049),
-    (1233, 111, -1032): (1291, 80, -960),
-    (1291, 80, -960): (1233, 111, -1032),
-    (1248, 76, -938): (1258, 76, -926),
-    (1258, 76, -926): (1248, 76, -938),
-    (1291, 81, -864): (1291, 82, -853),
-    (1291, 82, -853): (1291, 81, -864),
-    (1291, 87, -772): (1292, 87, -708),
-    (1292, 87, -708): (1291, 87, -772),
-    (1318, 123, -463): (981, 73, -678),
-    (1291, 87, -770): (1291, 87, -765),
-    (1427, 120, -990): (1377, 143, -1038),
-    (1170, 85, -1159): (1172, 85, -1161),
-    (1172, 85, -1161): (1170, 85, -1159),
-    (1283, 76, -1126): (1159, 135, -1090),
-    (1090, 60, -675): (1052, 81, -658),
-    (910, 37, -413): (987, 78, -430),
-    (1153, 124, -271): (1153, 124, -266),
-    (1155, 124, -257): (1091, 135, -343),
-    (487, 94, -306): (492, 106, -308),
-    (492, 106, -308): (487, 94, -306),
-    (509, 94, -416): (507, 94, -416),
-    (507, 94, -416): (509, 94, -416),
-    (505, 83, -566): (505, 83, -570),
-    (505, 83, -570): (505, 83, -566),
-    (669, 77, -600): (672, 77, -600),
-    (672, 77, -600): (669, 77, -600),
-    (732, 101, -392): (732, 89, -397),
-    (732, 88, -395): (732, 88, -392),
-    (766, 58, -474): (828, 84, -439),
-    (747, 63, -750): (844, 84, -661)
+    # RODO
+    (1061, 42, -5542): (1069, 42, -5535),
+    (1069, 42, -5535): (1061, 42, -5542),
+    (1242, 48, -5343): (1240, 48, -5343),
+    (1272, 92, -5435): (1272, 92, -5437),
+    (1272, 92, -5437): (1272, 92, -5435),
+    (1461, 44, -5575): (1459, 44, -5575),
+    (1459, 44, -5575): (1461, 44, -5575),
+    (1471, 68, -5300): (1471, 69, -5298),
+    (1351, 8, -5463): (1351, 138, -5463),
+    (1351, 138, -5463): (1351, 8, -5463),
+    (1388, 119, -5267): (1388, 6, -5267),
+    (1388, 6, -5267): (1388, 119, -5267),
+    (1257, 84, -5442): (1271, 92, -5434),
+    (1438, 53, -5602): (1451, 14, -5491),
+    (1668, 11, -5502): (1522, 62, -5428),
+    (1125, 25, -5329): (1236, 40, -5343),
+    (1442, 124, -5473): (1398, 148, -5477),
+    (1597, 112, -4932): (1621, 168, -5062),
+    (1531, 56, -5154): (1510, 38, -5157),
+    (1104, 67, -5534): (1004, 114, -5534),
+    (1004, 114, -5534): (1004, 67, -5534),
+    (1556, 86, -5495): (1556, 165, -5495),
+    (1556, 165, -5495): (1556, 86, -5495),
 }.items()}
