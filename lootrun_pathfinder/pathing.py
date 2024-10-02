@@ -4,7 +4,7 @@ import os
 import sys
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from lootrun_pathfinder import config, astar, util, block_manager, heuristics
+from lootrun_pathfinder import config, astar, util, block_manager, heuristics, bidirectional_astar
 from lootrun_pathfinder.blockmap import Blockmap
 from lootrun_pathfinder.point_3d import Point3D
 
@@ -26,7 +26,33 @@ def _single_path(p1, p2, i, j, o_len):
     try:
         global terminated
         if not terminated:
-            pfinder = astar.AstarTask(p1, Blockmap(config.TELEPORTS, g_tp_heuristics), True, task_id=i)
+            pfinder = bidirectional_astar.BidirectionalAStarTask(
+                p1,
+                Blockmap(config.TELEPORTS, g_tp_heuristics),
+                Blockmap({v: k for k, v in config.TELEPORTS.items()}, g_reverse_tp_heuristics, True),
+                True,
+                task_id=i
+            )
+            pfinder.run(config.LOOTRUN_PATH_TIMEOUT, p2)
+            path = pfinder.get_path(p2)
+            if path is None:
+                p_len = math.hypot(*[p2[i] - p1[i] for i in range(len(p1))]) * 10
+                path = _split(p1, p2, int(p_len // 200))
+                util.dlog("using split for", i, ":", p_len / 10)
+            else:
+                p_len = pfinder.get_dist(p2)
+
+            util.log("Calculated path from chest", i, p1, "to", j, p2, "dist:", p_len / 10)
+            if path is None:
+                util.elog("Path from chest", i, p1, "to", j, p2, "is empty!")
+                path = []
+
+            if o_len != p_len:
+                util.dlog("Distance from chest", i, p1, "to", j, p2, "is", p_len, "instead of", str(o_len) + ".")
+
+            return path, p_len
+
+            """pfinder = astar.AstarTask(p1, Blockmap(config.TELEPORTS, g_tp_heuristics), True, task_id=i)
             pfinder.run(config.LOOTRUN_PATH_TIMEOUT, p2)
             path = pfinder.get_path(p2)
             if path is None:
@@ -55,7 +81,7 @@ def _single_path(p1, p2, i, j, o_len):
             if o_len != p_len:
                 util.dlog("Distance from chest", i, p1, "to", j, p2, "is", p_len, "instead of", str(o_len) + ".")
 
-            return path, p_len
+            return path, p_len"""
         else:
             return None
     except KeyboardInterrupt:

@@ -46,8 +46,8 @@ def main():
     block_manager.lock = Lock()
     block_manager.load()
 
-    p1 = Point3D(967, 89, -556)
-    p2 = Point3D(962, 118, -676)
+    p1 = Point3D(-474, 47, -4910)
+    p2 = Point3D(877, 64, -5052)
 
     tp1 = config.TELEPORTS
     tp_h1 = {p2: heuristics.calculate_teleport_heuristics(p2, tp1)}

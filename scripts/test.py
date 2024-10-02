@@ -20,19 +20,19 @@ def astar_test():
     blockmap1.load()
     util.log(blockmap1.node_count(), "chunks loaded")
 
-    p1 = (959, 96, -1149)
-    p2 = (982, 73, -678)
+    p1 = (-1474, 69, -2402)
+    p2 = (-1477, 28, -2402)
     p4 = (547, 87, -565)
     p3 = (553, 75, -509)
 
     util.log("Running A*...")
-    # pfinder = fast_astar.AstarTask(p1, True, blockmap1)
+    pfinder = fast_astar.AstarTask(p1, True, blockmap1)
 
-    # path = pfinder.run(60, p2)
+    path = pfinder.run(60, p2)
 
-    # print(pfinder.get_dist(p2))
-    # print(path)
-    #print(path._single_path(p1, p2, blockmap1, 0))
+    print(pfinder.get_dist(p2))
+    print(path)
+    print(path._single_path(p1, p2, blockmap1, 0))
 
 
 def blockmap_test():
@@ -138,4 +138,4 @@ def teleporter_test():
 
 if __name__ == "__main__":
     config.DEBUG = True
-    teleporter_test()
+    astar_test()

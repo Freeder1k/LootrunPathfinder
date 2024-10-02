@@ -12,12 +12,12 @@ LOG_FILE: Final = True
 LOG_FILE_NAME: Final = "../pfinder.log"
 
 # distance matrix config
-DIST_MATRIX_MAX_DIST_CALCULATIONS: Final = 2  # 30
-DIST_MATRIX_MAX_BACKWARDS_DIST_CALCULATIONS: Final = 0  # 30
-DIST_MATRIX_CHEST_PRIMARY_TIMEOUT: Final = 10  # 120
-DIST_MATRIX_CHEST_SECONDARY_TIMEOUT: Final = 5  # 30
-DIST_MATRIX_RECALCULATE_UNKNOWN_DISTS: Final = True
-DIST_MATRIX_RECALCULATE_UNKNOWN_REVERSE_DISTS: Final = True
+DIST_MATRIX_MAX_DIST_CALCULATIONS: Final = 10  # 30
+DIST_MATRIX_MAX_BACKWARDS_DIST_CALCULATIONS: Final = 10  # 30
+DIST_MATRIX_CHEST_PRIMARY_TIMEOUT: Final = 240
+DIST_MATRIX_CHEST_SECONDARY_TIMEOUT: Final = 20
+DIST_MATRIX_RECALCULATE_UNKNOWN_DISTS: Final = False
+DIST_MATRIX_RECALCULATE_UNKNOWN_REVERSE_DISTS: Final = False
 
 # astar pathfinding config
 # TODO rename to something with blockmap
@@ -26,8 +26,8 @@ ASTAR_BAD_HEIGHT_COST = 100
 ASTAR_UP_COST = 20  # horizontal costs are 10 for reference
 
 # other config
-SOLVE_TSP_EXTERNALLY: Final = False  # note: the method used to solve the tsp here uses a heuristic approach and is pretty slow
-LOOTRUN_PATH_TIMEOUT: Final = 180
+SOLVE_TSP_EXTERNALLY: Final = True  # note: the method used to solve the tsp here uses a heuristic approach and is pretty slow
+LOOTRUN_PATH_TIMEOUT: Final = 360
 MULTITHREAD_CHUNKLOADING: Final = True
 UNKNOWN_PATH_COST = 1000000
 PASSABLE_BLOCKS: Final = {"minecraft:air",
@@ -35,6 +35,7 @@ PASSABLE_BLOCKS: Final = {"minecraft:air",
                           "minecraft:void_air",
                           "minecraft:structure_void",
                           "minecraft:chest",
+                          "minecraft:trapped_chest",
                           "minecraft:lava",
                           "minecraft:water",
                           "minecraft:fire",
@@ -53,6 +54,9 @@ PASSABLE_BLOCKS: Final = {"minecraft:air",
                           "minecraft:oak_button",
                           "minecraft:wooden_button",
                           "minecraft:stone_button",
+                          "minecraft:oak_pressure_plate",
+                          "minecraft:wooden_pressure_plate",
+                          "minecraft:stone_pressure_plate",
                           "minecraft:lever",
                           "minecraft:grass",
                           "minecraft:fern",
@@ -61,30 +65,54 @@ PASSABLE_BLOCKS: Final = {"minecraft:air",
                           "minecraft:oak_sign",
                           "minecraft:sign",
                           "minecraft:torch",
+                          "minecraft:flowing_water",
                           }
 TELEPORTS: Final = {Point3D(*k): Point3D(*v) for k, v in {
-    # RODO
-    (1061, 42, -5542): (1069, 42, -5535),
-    (1069, 42, -5535): (1061, 42, -5542),
-    (1242, 48, -5343): (1240, 48, -5343),
-    (1272, 92, -5435): (1272, 92, -5437),
-    (1272, 92, -5437): (1272, 92, -5435),
-    (1461, 44, -5575): (1459, 44, -5575),
-    (1459, 44, -5575): (1461, 44, -5575),
-    (1471, 68, -5300): (1471, 69, -5298),
-    (1351, 8, -5463): (1351, 138, -5463),
-    (1351, 138, -5463): (1351, 8, -5463),
-    (1388, 119, -5267): (1388, 6, -5267),
-    (1388, 6, -5267): (1388, 119, -5267),
-    (1257, 84, -5442): (1271, 92, -5434),
-    (1438, 53, -5602): (1451, 14, -5491),
-    (1668, 11, -5502): (1522, 62, -5428),
-    (1125, 25, -5329): (1236, 40, -5343),
-    (1442, 124, -5473): (1398, 148, -5477),
-    (1597, 112, -4932): (1621, 168, -5062),
-    (1531, 56, -5154): (1510, 38, -5157),
-    (1104, 67, -5534): (1004, 114, -5534),
-    (1004, 114, -5534): (1004, 67, -5534),
-    (1556, 86, -5495): (1556, 165, -5495),
-    (1556, 165, -5495): (1556, 86, -5495),
+    # Suppression
+    (868, 67, -5061): (859, 77, -5198),
+    (248, 104, -5426): (240, 123, -5416),
+    (-444, 17, -5343): (-446, 17, -5345),
+    (-442, 2, -5418): (-442, 2, -5423),
+    (-883, 21, -6212): (-893, 52, -6216),
+    (-224, 16, -5580): (-280, 49, -5562),
+    (-166, 26, -4860): (-168, 35, -4857),
+    (-974, 9, -5462): (-987, 43, -5549),
+    (-158, 14, -4659): (-131, 14, -4640),
+    (-417, 16, -5509): (-417, 17, -5512),
+    (-411, 19, -5561): (-411, 7, -5561),
+    (-411, 7, -5574): (-394, 44, -5431),
+    (-1223, 9, -4890): (-1227, 68, -4861),
+    (-735, 8, -5276): (-751, 51, -5296),
+    (-884, 60, -4174): (-1025, 61, -4380),
+
+    (-1035, 73, -4339): (-857, 59, -5986),
+    (-857, 59, -5986): (-1035, 73, -4339),
+    (1015, 12, -5094): (244, 6, -5242),
+    (244, 6, -5242): (1015, 12, -5094),
+    (-480, 47, -4923): (803, 77, -5064),
+    (-479, 47, -4918): (-302, 103, -4444),
+    (-479, 47, -4904): (1060, 20, -5106),
+    (-384, 132, -4464): (-456, 132, -4464),
+    (-456, 132, -4464): (-384, 132, -4464),
+
+    (877, 64, -5052): (-199, 105, -4947),
+    (253, 105, -5426): (-200, 105, -4947),
+    (-437, 15, -5377): (-201, 105, -4947),
+    (-875, 126, -6262): (-202, 105, -4947),
+    (-881, 22, -6215): (-203, 105, -4947),
+    (-230, 16, -5580): (-204, 105, -4947),
+    (-164, 26, -4865): (-205, 105, -4947),
+    (-499, 73, -5272): (-206, 105, -4947),
+    (-485, 75, -5318): (-207, 105, -4947),
+    (-969, 9, -5469): (-208, 105, -4947),
+    (-165, 14, -4658): (-209, 105, -4947),
+    (-411, 9, -5567): (-210, 105, -4947),
+    (-782, 97, -5029): (-211, 105, -4947),
+    (-1222, 6, -4873): (-212, 105, -4947),
+    (-656, 12, -5326): (-213, 105, -4947),
+    (-727, 9, -5274): (-214, 105, -4947),
+    (-749, 20, -5460): (-215, 105, -4947),
+    (-881, 61, -4171): (-216, 105, -4947),
 }.items()}
+
+

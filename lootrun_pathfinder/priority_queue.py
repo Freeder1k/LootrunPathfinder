@@ -22,5 +22,13 @@ class PriorityQueue:
     def pop(self) -> T:
         return heapq.heappop(self.elements)[1]
 
-    def pop_prio(self) -> T:
+    def pop_prio(self) -> tuple[int, T]:
         return heapq.heappop(self.elements)
+
+    def peak(self) -> tuple[int, T] | None:
+        if self.empty():
+            return None
+        return self.elements[0]
+
+    def clear(self):
+        self.elements = []

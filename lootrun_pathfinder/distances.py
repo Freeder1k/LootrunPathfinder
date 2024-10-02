@@ -4,7 +4,7 @@ import os
 import sys
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from lootrun_pathfinder import astar, config, util, heuristics, block_manager, algorithms
+from lootrun_pathfinder import astar, config, util, heuristics, block_manager, algorithms, bidirectional_astar
 from lootrun_pathfinder.blockmap import Blockmap
 from lootrun_pathfinder.point_3d import Point3D
 
@@ -56,14 +56,23 @@ def _dist_dict_to_json(dist_dict):
 
 
 def _calc_dists(i, goals, reverse=False):
+    if reverse:
+        raise TypeError("Not running reverse with bidirectional astar")
     try:
         global terminated
         if not terminated:
             p1 = g_chests[i]
-            block_map = Blockmap({v: k for k, v in config.TELEPORTS.items()}, g_reverse_tp_heuristics, reverse) \
-                if reverse else Blockmap(config.TELEPORTS, g_tp_heuristics)
+            # block_map = Blockmap({v: k for k, v in config.TELEPORTS.items()}, g_reverse_tp_heuristics, reverse) \
+            #     if reverse else Blockmap(config.TELEPORTS, g_tp_heuristics)
 
-            pfinder = astar.AstarTask(p1, block_map, False, task_id=i)
+            # pfinder = astar.AstarTask(p1, block_map, False, task_id=i)
+            pfinder = bidirectional_astar.BidirectionalAStarTask(
+                p1,
+                Blockmap(config.TELEPORTS, g_tp_heuristics),
+                Blockmap({v: k for k, v in config.TELEPORTS.items()}, g_reverse_tp_heuristics, reverse),
+                False,
+                task_id=i
+            )
 
             util.dlog("Running first A* iteration for chest", i, p1)
             pfinder.run(config.DIST_MATRIX_CHEST_PRIMARY_TIMEOUT, *goals)
@@ -166,6 +175,7 @@ def calculate_distance_matrix(chests: list[Point3D]) -> list[list[int]]:
                 if amount > 0:
                     _dist_dict_to_json(dist_dict)
 
+        """
         util.log("Calculating reverse distances...")
 
         reverse_teleports = {v: k for k, v in config.TELEPORTS.items()}
@@ -190,6 +200,7 @@ def calculate_distance_matrix(chests: list[Point3D]) -> list[list[int]]:
                 util.dlog(f"Calculated {amount} distances to chest {i}.")
                 if amount > 0:
                     _dist_dict_to_json(dist_dict)
+        """
 
     for p1 in chests:
         for p2 in chests:
@@ -202,6 +213,10 @@ def calculate_distance_matrix(chests: list[Point3D]) -> list[list[int]]:
     matrix = algorithms.floyd_warshall(
         [[dist_dict[p1][p2] if dist_dict[p1][p2] >= 0 else config.UNKNOWN_PATH_COST for p2 in chests] for p1 in
          chests])
+    """
+    for i, p in new_paths.items():
+        for j, k in p.items():
+            util.dlog(f"Found shorter path for chest {chests[i]} for {chests[j]} through chest {chests[k]}")"""
 
     util.log("Writing distance matrix to tsp files.")
     _save_as_tsp(matrix)

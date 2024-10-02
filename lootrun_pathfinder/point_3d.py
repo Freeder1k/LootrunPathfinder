@@ -5,7 +5,7 @@ import sys
 from dataclasses import dataclass
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from lootrun_pathfinder import config
+#from lootrun_pathfinder import config
 
 
 @dataclass(frozen=True)
@@ -85,7 +85,7 @@ class Point3D:
         if dy < 0:
             dy = -dy * 10
         else:
-            dy = dy * config.ASTAR_UP_COST
+            dy = dy * 20 # config.ASTAR_UP_COST
 
         if dx < dz:
             return dy + dx * 14 + (dz - dx) * 10

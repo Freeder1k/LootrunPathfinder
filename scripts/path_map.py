@@ -4,8 +4,8 @@ import cv2
 from matplotlib.colors import LinearSegmentedColormap
 
 CHEST_COLOR = (255, 255, 255)  # (b, g, r)
-PATH_COLOR_LOW = "yellow"
-PATH_COLOR_HIGH = "red"
+PATH_COLOR_LOW = "red"
+PATH_COLOR_HIGH = "yellow"
 
 # DO NOT CHANGE THESE
 W = 4034
@@ -42,10 +42,12 @@ def draw_path(lootrun_file: str):
 
     im = cv2.imread('../data/main-map.png')
 
+    c_count = len(points)
+
     for i in range(len(points) - 1):
         x1, y1, z1 = points[i]
         x2, y2, z2 = points[i + 1]
-        im = cv2.line(im, (x1 + OFFSET_X, z1 + OFFSET_Z), (x2 + OFFSET_X, z2 + OFFSET_Z), colors[y1 - min_p[1]], 2,
+        im = cv2.line(im, (x1 + OFFSET_X, z1 + OFFSET_Z), (x2 + OFFSET_X, z2 + OFFSET_Z), convert_blue(colors[y1 - min_p[1]], ((i+1)/c_count)), 2,
                       lineType=cv2.LINE_AA)
 
     for x, y, z in chests:
@@ -54,6 +56,11 @@ def draw_path(lootrun_file: str):
     im = im[max(0, min_p[2] + OFFSET_Z - 100): min(H, max_p[2] + OFFSET_Z + 100),
          max(0, min_p[0] + OFFSET_X - 100): min(W, max_p[0] + OFFSET_X + 100)]
     cv2.imwrite(lootrun_file + ".png", im)
+    print(f"printed to {lootrun_file}.png")
+
+
+def convert_blue(color: tuple[int, int, int], amount: float) -> tuple[int, int , int]:
+    return int(color[2]*amount), color[1], int(color[2]*(1-amount))
 
 
 if __name__ == "__main__":

@@ -4,7 +4,6 @@ import os.path
 
 import numpy as np
 
-import util
 
 chests = set()
 
@@ -75,4 +74,5 @@ class ChestCoords:
 
 # ccobj = ChestCoords()
 # ccobj.redo_dist_matrix()
-asdfbla()
+#asdfbla()
+asd()
