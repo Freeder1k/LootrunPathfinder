@@ -32,6 +32,19 @@ class Section:
             return False
         return self._blocks[(y << 8) | (z << 4) | x]
 
+    def get_block_mask(self) -> Union[frozenbitarray, None]:
+        """
+        Returns a bitmask of the blocks in this section.
+
+        Returns
+        -------
+        :class:`bitarray.frozenbitarray`
+            A bitmask where `True` indicates passable blocks and `False` indicates solid blocks.
+        None
+            If the section has never been loaded.
+        """
+        return self._blocks
+
     @staticmethod
     def _data_generator(nbt_data: nbt.NBTFile) -> Generator[bool, None, None]:
         """

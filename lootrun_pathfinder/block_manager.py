@@ -13,7 +13,7 @@ from lootrun_pathfinder.chunk import Chunk
 from lootrun_pathfinder.point_3d import Point3D
 
 lock = None
-file: Final = "../data/blockdata.pkl"
+file: Final = "data/blockdata.pkl"
 _regions = {}
 _chunks = {}
 _unsaved_chunks = 0
@@ -28,7 +28,7 @@ def _load_chunk(chunk_pos) -> Chunk | None:
     if chunk_region not in _regions:
         try:
             _regions[chunk_region] = anvil.Region.from_file(
-                '../data/regions/r.' + str(chunk_region[0]) + '.' + str(chunk_region[1]) + '.mca')
+                'data/regions/r.' + str(chunk_region[0]) + '.' + str(chunk_region[1]) + '.mca')
         except FileNotFoundError:
             util.log("Region (" + str(chunk_region[0]) + ", " + str(chunk_region[1]) + ") not found!")
             _regions[chunk_region] = None
@@ -42,6 +42,10 @@ def _load_chunk(chunk_pos) -> Chunk | None:
         chunk = Chunk.from_region(_regions[chunk_region], chunk_x & 31, chunk_z & 31)
     except anvil.errors.ChunkNotFound:
         util.log("Chunk (" + str(chunk_x) + ", " + str(chunk_z) + ") not found!")
+        _chunks[chunk_pos] = None
+        return None
+    except Exception as e:
+        util.elog(f"Error loading chunk ({chunk_x}, {chunk_z}), ({chunk_x & 31}, {chunk_z & 31}) in region {chunk_region}: {e}")
         _chunks[chunk_pos] = None
         return None
 
@@ -62,15 +66,17 @@ def _load_chunk(chunk_pos) -> Chunk | None:
 
     return chunk
 
+def get_chunk(chunk_pos) -> Chunk | None:
+    if chunk_pos not in _chunks:
+        _load_chunk(chunk_pos)
+
+    return _chunks[chunk_pos]
 
 def is_passable(pos: Point3D) -> bool:
     if pos.y & ~255:  # 0 <= y < 256
         return False
 
-    if pos.chunk_pos() not in _chunks:
-        _load_chunk(pos.chunk_pos())
-
-    chunk = _chunks[pos.chunk_pos()]
+    chunk = get_chunk(pos.chunk_pos())
 
     return False if chunk is None else chunk.is_passable(pos)
 
