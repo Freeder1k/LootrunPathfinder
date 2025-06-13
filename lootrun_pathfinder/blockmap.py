@@ -46,15 +46,15 @@ class Blockmap(Graph):
         down = p.transposed(dy=-1)
         if not self.reverse:
             if block_manager.is_passable(up):
-                cost = config.ASTAR_UP_COST
+                cost = config.PATHFINDING_UP_COST
                 if block_manager.is_passable(down):
                     neighbors.append((down, 10))
-                    if config.ASTAR_BAD_HEIGHT > 2:
-                        cost = config.ASTAR_BAD_HEIGHT_COST
-                        for y_d in range(2, config.ASTAR_BAD_HEIGHT):
+                    if config.PATHFINDING_BAD_HEIGHT > 2:
+                        cost = config.PATHFINDING_BAD_HEIGHT_COST
+                        for y_d in range(2, config.PATHFINDING_BAD_HEIGHT):
                             c_pos = p.transposed(dy=-y_d)
                             if not block_manager.is_passable(c_pos):
-                                cost = config.ASTAR_UP_COST
+                                cost = config.PATHFINDING_UP_COST
                                 break
                 neighbors.append((up, cost))
             elif block_manager.is_passable(down):
@@ -63,13 +63,13 @@ class Blockmap(Graph):
             if block_manager.is_passable(up):
                 neighbors.append((up, 10))
             if block_manager.is_passable(down):
-                cost = config.ASTAR_UP_COST
-                if config.ASTAR_BAD_HEIGHT > 2:
-                    cost = config.ASTAR_BAD_HEIGHT_COST
-                    for y_d in range(2, config.ASTAR_BAD_HEIGHT + 1):
+                cost = config.PATHFINDING_UP_COST
+                if config.PATHFINDING_BAD_HEIGHT > 2:
+                    cost = config.PATHFINDING_BAD_HEIGHT_COST
+                    for y_d in range(2, config.PATHFINDING_BAD_HEIGHT + 1):
                         c_pos = p.transposed(dy=-y_d)
                         if not block_manager.is_passable(c_pos):
-                            cost = config.ASTAR_UP_COST
+                            cost = config.PATHFINDING_UP_COST
                             break
                 neighbors.append((down, cost))
 

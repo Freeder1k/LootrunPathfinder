@@ -3,6 +3,7 @@ import networkx as nx
 import networkx.algorithms.approximation.traveling_salesman as tsp
 import networkx.convert as convert
 from networkx.classes.digraph import *
+from networkx.algorithms.shortest_paths.weighted import bidirectional_dijkstra
 
 
 class ThinGraph(nx.DiGraph):
@@ -47,9 +48,11 @@ class MCAdj:
                                              0 <= x + dx < self.size and 0 <= z + dz < self.size}
 
     def __iter__(self):
+        raise NotImplementedError("Not implemented for this graph type")
         return iter((x, z) for x in range(self.size) for z in range(self.size))
 
     def items(self):
+        raise NotImplementedError("Not implemented for this graph type")
         return ((node, self[node]) for node in self)
 
     def add_special(self, node_u, node_v, weight):
@@ -64,16 +67,23 @@ class MCNodes:
         self.size = size
 
     def __getitem__(self, node):
+        raise NotImplementedError("Not implemented for this graph type")
         x, z = node
         if 0 <= x < self.size and 0 <= z < self.size:
             return {}
         raise KeyError(f"Node {node} not in graph")
 
+    def __contains__(self, node):
+        x, z = node
+        return 0 <= x < self.size and 0 <= z < self.size
+
     def __iter__(self):
-        return iter((x, z) for x in range(self.size) for z in range(self.size))
+        raise NotImplementedError("Not implemented for this graph type")
+        return iter([(0, 0), (0, 4), (4, 0), (4, 4)])
 
     def __len__(self):
-        return self.size ** 2
+        raise NotImplementedError("Not implemented for this graph type")
+        return 4
 
 
 class MCGraph(DiGraph):
@@ -116,10 +126,10 @@ class MCGraph(DiGraph):
     def add_edge(self, u_of_edge, v_of_edge, **attr):
         u, v = u_of_edge, v_of_edge
         # add nodes
-        if u not in self._succ:
-            raise ValueError(f"{u} not a node")
-        if v not in self._succ:
-            raise ValueError(f"{v} not a node")
+        # if u not in self._succ:
+        #     raise ValueError(f"{u} not a node")
+        # if v not in self._succ:
+        #     raise ValueError(f"{v} not a node")
         # add the edge
         weight = attr.get("weight", 1)
         self._succ.add_special(u, v, weight)
@@ -146,15 +156,17 @@ G.add_edge((1,1), (4,0), weight=2)
 
 
 nodes = [(0, 0), (0, 4), (4, 0), (4, 4)]
-path = tsp.traveling_salesman_problem(G, nodes=nodes)
+# path = tsp.traveling_salesman_problem(G, nodes=nodes)
+p = bidirectional_dijkstra(G, (0, 0), (4, 4))
+print(p)
 
-pos = nx.spring_layout(G)
-nx.draw(G, pos, with_labels=True, font_weight='bold')
-
-labels = nx.get_edge_attributes(G, 'weight')
-nx.draw_networkx_edge_labels(G, pos, edge_labels=labels)
-
-edges = [(path[n], path[n + 1]) for n in range(len(path) - 1)]
-nx.draw_networkx_edges(G, pos=pos, edgelist=edges, edge_color='r', width=5)
-
-plt.show()
+# pos = nx.spring_layout(G)
+# nx.draw(G, pos, with_labels=True, font_weight='bold')
+#
+# labels = nx.get_edge_attributes(G, 'weight')
+# nx.draw_networkx_edge_labels(G, pos, edge_labels=labels)
+#
+# edges = [(path[n], path[n + 1]) for n in range(len(path) - 1)]
+# nx.draw_networkx_edges(G, pos=pos, edgelist=edges, edge_color='r', width=5)
+#
+# plt.show()

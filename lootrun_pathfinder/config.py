@@ -21,9 +21,9 @@ DIST_MATRIX_RECALCULATE_UNKNOWN_REVERSE_DISTS: Final = False
 
 # astar pathfinding config
 # TODO rename to something with blockmap
-ASTAR_BAD_HEIGHT = 7  # If there are this many blocks of air underneath a block the cost to go up is what is set below. Set to < 3 to ignore
-ASTAR_BAD_HEIGHT_COST = 100
-ASTAR_UP_COST = 20  # horizontal costs are 10 for reference
+PATHFINDING_BAD_HEIGHT = 7  # If there are this many blocks of air underneath a block the cost to go up is what is set below. Set to < 3 to ignore
+PATHFINDING_BAD_HEIGHT_COST = 100
+PATHFINDING_UP_COST = 20  # horizontal costs are 10 for reference
 
 # other config
 SOLVE_TSP_EXTERNALLY: Final = True  # note: the method used to solve the tsp here uses a heuristic approach and is pretty slow
