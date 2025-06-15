@@ -177,7 +177,7 @@ class GraphCSR:
         return distances[0], predecessors[0]
 
     def shortest_paths(self, start: Point3D, targets: list[Point3D], limit=np.inf) -> tuple[
-        dict[Point3D, float], dict[Point3D, list[Point3D]]]:
+        dict[Point3D, int], dict[Point3D, list[Point3D]]]:
         """
         Run Dijkstra's algorithm on the graph starting from a given point to multiple targets.
         Parameters
@@ -190,7 +190,7 @@ class GraphCSR:
             The maximum distance to go.
         Returns
         -------
-        tuple[dict[Point3D, float], dict[Point3D, list[Point3D]]]
+        tuple[dict[Point3D, int], dict[Point3D, list[Point3D]]]
             A tuple containing a dictionary of distances from the start point to each target and a dictionary of paths from the start point to each target.
         """
         start_idx = self.point_to_index(start)
@@ -200,8 +200,9 @@ class GraphCSR:
         target_indices = [self.point_to_index(target) for target in targets]
 
         distances = distances[target_indices]
+        distances = np.where(distances==np.inf, config.UNKNOWN_PATH_COST, distances)
 
-        distances = {targets[i]: float(distances[i] / 10) for i in range(len(targets))}
+        distances = {targets[i]: int(distances[i]) for i in range(len(targets))}
 
         paths = {}
         # convert predecessors to point3D paths
@@ -221,7 +222,7 @@ class GraphCSR:
 
         return distances, paths
 
-    def pairwise_shortest_paths(self, points: list[Point3D], limit=np.inf):
+    def pairwise_shortest_paths(self, points: list[Point3D], limit=np.inf) -> tuple[list[list[int]], dict[Point3D, dict[Point3D, list[Point3D]]]]:
         """
         Calculate the shortest paths between all pairs of points in a list.
         Parameters
@@ -232,8 +233,8 @@ class GraphCSR:
             The maximum distance to go.
         Returns
         -------
-        dict[tuple[Point3D, Point3D], tuple[float, list[Point3D]]]
-            A dictionary where keys are tuples of points and values are tuples of distance and path.
+        tuple[list[list[int]], dict[Point3D, dict[Point3D, list[Point3D]]]
+            A tuple containing a distance matrix and a dictionary of paths.
         """
         all_dists = {}
         all_paths = {}
@@ -242,8 +243,6 @@ class GraphCSR:
             distances, paths = self.shortest_paths(start, points, limit)
             all_dists[start] = distances
             all_paths[start] = paths
-
-        print(all_dists)
 
         dist_matrix = algorithms.floyd_warshall(
             [[all_dists[p1][p2] if all_dists[p1][p2] >= 0 else config.UNKNOWN_PATH_COST
@@ -268,7 +267,7 @@ class GraphCSR:
 
         idx = self.node_index[x, point.y, z]
         if idx == -1:
-            raise ValueError("Point is not a passable block.")
+            raise ValueError(f"Point {point} {x, z} is not a passable block.")
         return idx
 
     def index_to_point(self, index: int) -> Point3D:

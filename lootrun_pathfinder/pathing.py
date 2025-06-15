@@ -131,3 +131,27 @@ def calculate_path(chests: list[Point3D], permutation: list[int],
             total_dist += p_len
 
     return point_data, total_dist
+
+
+def calculate_path2(chests: list[Point3D], permutation: list[Point3D], all_paths: dict) -> tuple[list[Point3D], int]:
+    point_data = []
+    total_dist = 0
+
+    res = []
+    for i in range(len(chests)):
+        p1 = permutation[i]
+        p2 = permutation[(i + 1) % len(chests)]
+
+        path = all_paths[p1][p2]
+
+        if len(path) == 0:
+            p_len = math.hypot(*[p2[i] - p1[i] for i in range(len(p1))]) * 10
+            path = _split(p1, p2, int(p_len // 200))
+            util.dlog("using split for", i, ":", p_len / 10)
+
+    for p in res:
+        (path, p_len) = p.get()
+        point_data += path
+        total_dist += p_len
+
+    return point_data, total_dist

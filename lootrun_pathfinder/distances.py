@@ -18,7 +18,7 @@ g_chests = []
 def save_as_tsp(distance_matrix):
     n = len(distance_matrix)
 
-    with open("../lootrun_asym.tsp", 'w') as f:
+    with open("lootrun_asym.tsp", 'w') as f:
         f.write("NAME: lootrun_asym\n")
         f.write("TYPE: ATSP\n")
         f.write("COMMENT: asymmetric tsp\n")
@@ -38,7 +38,7 @@ def save_as_tsp(distance_matrix):
             adistmatrix[n + i][j] = distance_matrix[i][j]
             adistmatrix[j][n + i] = distance_matrix[i][j]
 
-    with open("../lootrun_sym.tsp", 'w') as f:
+    with open("lootrun_sym.tsp", 'w') as f:
         f.write("NAME: lootrun_sym\n")
         f.write("TYPE: TSP\n")
         f.write("COMMENT: symmetric tsp using dummy nodes\n")

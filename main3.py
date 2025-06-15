@@ -27,7 +27,7 @@ def main():
     util.log("Initializing block manager...")
     block_manager.lock = Lock()
 
-    chests = [chest for chest in chests if block_manager.is_passable(chest)]
+    chests = [chest for chest in chests if block_manager.is_passable(chest)][:5]
     print(len(chests))
     # print min and max x and z coordinates of chests
     util.log("Chest coordinates:")
@@ -45,7 +45,7 @@ def main():
     z_min = ((z_min - 50) >> 4) << 4
     z_max = (((z_max + 50) + 15) >> 4) << 4
 
-    graph = GraphCSR(x_min, x_max, z_min, z_max, config.TELEPORTS)#, graph="data/graph.npz")
+    graph = GraphCSR(x_min, x_max, z_min, z_max, config.TELEPORTS, graph="data/graph.npz")
 
     util.log("Calculating distance matrix...")
     dist_matrix, paths = graph.pairwise_shortest_paths(chests, 10000)
@@ -60,7 +60,9 @@ def main():
     else:
         permutation = tsp.solve_tsp(np.array(dist_matrix))
 
-    point_data, total_dist = pathing.calculate_path(chests, permutation, dist_matrix)
+
+    util.log("Calculating lootrun path...")
+    point_data, total_dist = pathing.calculate_path2(chests, permutation, paths)
 
     lootrun_file = f"../lootrun_d{total_dist}.json"
 

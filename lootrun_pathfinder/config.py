@@ -9,7 +9,7 @@ from lootrun_pathfinder.point_3d import Point3D
 DEBUG = True
 MULTIPROCESSING_PROCESS_COUNT = 1
 LOG_FILE: Final = True
-LOG_FILE_NAME: Final = "../pfinder.log"
+LOG_FILE_NAME: Final = "pfinder.log"
 
 # distance matrix config
 DIST_MATRIX_MAX_DIST_CALCULATIONS: Final = 10  # 30
