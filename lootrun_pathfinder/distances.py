@@ -15,7 +15,7 @@ g_reverse_tp_heuristics = {}
 g_chests = []
 
 
-def _save_as_tsp(distance_matrix):
+def save_as_tsp(distance_matrix):
     n = len(distance_matrix)
 
     with open("../lootrun_asym.tsp", 'w') as f:
@@ -219,7 +219,7 @@ def calculate_distance_matrix(chests: list[Point3D]) -> list[list[int]]:
             util.dlog(f"Found shorter path for chest {chests[i]} for {chests[j]} through chest {chests[k]}")"""
 
     util.log("Writing distance matrix to tsp files.")
-    _save_as_tsp(matrix)
+    save_as_tsp(matrix)
 
     return matrix
 
@@ -326,6 +326,6 @@ def calculate_distance_matrix2(chests: list[Point3D]) -> list[list[int]]:
             util.dlog(f"Found shorter path for chest {chests[i]} for {chests[j]} through chest {chests[k]}")"""
 
     util.log("Writing distance matrix to tsp files.")
-    _save_as_tsp(matrix)
+    save_as_tsp(matrix)
 
     return matrix

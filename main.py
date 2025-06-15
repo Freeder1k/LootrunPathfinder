@@ -1,62 +1,75 @@
+import json
+import os
+import sys
+from datetime import datetime
 from multiprocessing import Lock
 
 import numpy as np
 
-from lootrun_pathfinder import block_manager, block_mask, util
-from lootrun_pathfinder.graph_csr import build_sparse_graph_streamed
-from scipy.sparse import save_npz, load_npz
-from scipy.sparse.csgraph import dijkstra
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from lootrun_pathfinder import distances, pathing, util, tsp, config, block_manager
+from lootrun_pathfinder.point_3d import Point3D
+from scripts import path_map
 
 
-def calc_index(solid_mask):
-    X, Y, Z = solid_mask.shape
+def main():
+    # file = input('Input file name:\n')
+    file = "data/chest_coords.json"
+    with open(file, 'r') as f:
+        chests = [Point3D.from_json(c) for c in json.load(f)['chests']]
 
-    index3d = np.full(solid_mask.shape, -1, dtype=np.int32)
-    valid_voxels = np.argwhere(solid_mask)
-    N = len(valid_voxels)
-    # Map (x, y, z) → compact index
-    index3d[valid_voxels[:, 0], valid_voxels[:, 1], valid_voxels[:, 2]] = np.arange(N, dtype=np.int32)
+    util.log('=' * 100)
+    util.log('=' * 100)
 
-    return index3d
-
-
-if __name__ == '__main__':
+    util.log("Initializing block manager...")
     block_manager.lock = Lock()
-    # x_min = 838
-    # x_max = 1062
-    # z_min = -682
-    # z_max = -422
 
-    x_min = 433
-    x_max = 1560
-    z_min = -986
-    z_max = -456
+    util.log("Calculating distance matrix...")
+    dist_matrix = distances.calculate_distance_matrix(chests)
+    unknown_distances = [chests[i] for i in range(len(chests)) if dist_matrix[0][i] == config.UNKNOWN_PATH_COST]
+    if len(unknown_distances) > 0:
+        util.log("Couldn't calculate distances to chests:", unknown_distances)
 
-    x_min = (x_min >> 4) << 4
-    x_max = ((x_max + 15) >> 4) << 4
-    z_min = (z_min >> 4) << 4
-    z_max = ((z_max + 15) >> 4) << 4
+    if config.SOLVE_TSP_EXTERNALLY:
+        sol_file = input("Input solution file: ")
+        permutation = tsp.read_sol(sol_file, dist_matrix)
+    else:
+        permutation = tsp.solve_tsp(np.array(dist_matrix))
 
-    mask = block_mask.build_block_mask(x_min, x_max, z_min, z_max)
-    # util.log("Mask shape:", mask.shape)
-    # graph, node_index = build_sparse_graph_streamed(mask)
-    # util.log("Graph has shape:", graph.shape)
-    # util.log("Number of edges:", graph.nnz)
-    # save_npz("data/graph.npz", graph)
+    point_data, total_dist = pathing.calculate_path(chests, permutation, dist_matrix)
 
-    graph = load_npz("data/graph.npz")
-    node_index = calc_index(mask)
+    lootrun_file = f"../lootrun_d{total_dist}.json"
 
-    start_idx = node_index[909 - x_min, 100, -501 - z_min]
-    end_idx = node_index[1025 - x_min, 100, -613 - z_min]
-    util.log("Start index:", start_idx)
-    util.log("End index:", end_idx)
+    util.log("Saving lootrun file...")
+    points_json = [{k: v + 0.5 for k, v in point_data[i].to_json().items()} for i in
+              range(len(point_data)) if point_data[i - 1] != point_data[i]]
+    chests_json = [c.to_json() for c in chests]
 
-    # graph: CSR matrix
-    # start_idx, end_idx: integer node indices
-    distances, pred = dijkstra(graph, directed=True, indices=[start_idx], return_predecessors=True)
+    note1 = {"location": chests[0].to_json(),
+             "note": f"Chest count: {len(chests)}\nTotal distance: {total_dist / 10}"}
+    with open("lootrun_pathfinder/config.py", "r") as f:
+        configtxt = f.read()
+    note2 = {"location": chests[0].transposed(dy=20).to_json(), "note": configtxt}
 
-    # Distance to one target:
-    distance_to_target = distances[0][end_idx]
-    util.log("Distance to target node:", distance_to_target / 10)
+    with open(lootrun_file, "w") as f:
+        json.dump(
+            {"points": points_json, "chests": chests_json, "notes": [note1, note2],
+             "date": datetime.now().strftime('%b %d, %Y %I:%M:%S %p')},
+            f, indent=4)
 
+    path_map.draw_path(lootrun_file)
+
+    util.log("Chest count: ", len(chests))
+    util.log("Total distance: ", total_dist / 10)
+
+
+if __name__ == "__main__":
+    try:
+        from multiprocessing import set_start_method
+
+        set_start_method("spawn")
+
+        main()
+    except KeyboardInterrupt:
+        print("Shutdown requested...exiting")
+        # TODO stop all processes safely

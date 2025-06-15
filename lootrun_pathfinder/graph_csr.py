@@ -1,13 +1,19 @@
+from typing import Iterator
+
 import numpy as np
 from scipy.sparse import coo_matrix
+from scipy.sparse import load_npz
 from tqdm import tqdm
 
-from lootrun_pathfinder import util
+from lootrun_pathfinder import util, block_mask, config, algorithms
+from lootrun_pathfinder.point_3d import Point3D
+import lootrun_pathfinder.distances
 
+from scipy.sparse import csgraph
 
-def near_ground(x, y, z, height, solid_mask):
+def near_ground(x, y, z, height, air_mask):
     for dy in range(2, height + 1):
-        if not solid_mask[x, y - dy, z]:
+        if not air_mask[x, y - dy, z]:
             return True
     return False
 
@@ -25,13 +31,15 @@ def cost(x0, y0, z0, dx, dy, dz, air_mask):
             return 14
 
 
-def _graph_generator(index, valid_voxels, air_mask):
+def _graph_generator(index, valid_voxels, air_mask, teleports=None) -> Iterator[coo_matrix]:
     X, Y, Z = index.shape
     N = len(valid_voxels)
     neighbor_offsets = [
         (-1, 0, 0), (1, 0, 0), (0, -1, 0), (0, 1, 0), (0, 0, -1), (0, 0, 1),  # cardinal directions
         (1, 0, 1), (1, 0, -1), (-1, 0, 1), (-1, 0, -1)  # diagonal directions
     ]
+    if teleports is None:
+        teleports = {}
 
     chunk_size = 20
     rows = np.empty(1 << chunk_size, dtype=np.int32)
@@ -49,9 +57,18 @@ def _graph_generator(index, valid_voxels, air_mask):
                     cols[ptr] = j
                     data[ptr] = cost(x0, y0, z0, dx, dy, dz, air_mask)
                     ptr += 1
+        # Handle teleports
+        if Point3D(x0, y0, z0) in teleports:
+            teleport_to = teleports[Point3D(x0, y0, z0)]
+            j = index[teleport_to.x, teleport_to.y, teleport_to.z]
+            if j != -1:
+                rows[ptr] = i
+                cols[ptr] = j
+                data[ptr] = 1
+                ptr += 1
 
-        # flush every 2^chunk_size entries (account for up to 6 edges)
-        if ptr > (1 << chunk_size) - len(neighbor_offsets):
+        # flush every 2^chunk_size entries (account for up to 6 edges and teleports)
+        if ptr > (1 << chunk_size) - len(neighbor_offsets) - 1:
             yield coo_matrix((data[:ptr].copy(), (rows[:ptr].copy(), cols[:ptr].copy())), shape=(N, N))
             ptr = 0
 
@@ -60,7 +77,7 @@ def _graph_generator(index, valid_voxels, air_mask):
         yield coo_matrix((data[:ptr], (rows[:ptr], cols[:ptr])), shape=(N, N))
 
 
-def build_sparse_graph_streamed(air_mask):
+def build_sparse_graph_streamed(air_mask, teleports=None):
     util.log("Indexing valid blocks...")
     index3d = np.full(air_mask.shape, -1, dtype=np.int32)
     valid_voxels = np.argwhere(air_mask)
@@ -68,9 +85,199 @@ def build_sparse_graph_streamed(air_mask):
     # Map (x, y, z) → compact index
     index3d[valid_voxels[:, 0], valid_voxels[:, 1], valid_voxels[:, 2]] = np.arange(N, dtype=np.int32)
 
-    partial_graphs = list(_graph_generator(index3d, valid_voxels, air_mask))
+    partial_graphs = list(_graph_generator(index3d, valid_voxels, air_mask, teleports))
 
     util.log("Converting to graph CSR format...")
     full_graph = sum(partial_graphs).tocsr()  # Add batches together
 
     return full_graph, index3d
+
+
+def calc_index(solid_mask):
+    util.log("Indexing valid blocks...")
+    index3d = np.full(solid_mask.shape, -1, dtype=np.int32)
+    valid_voxels = np.argwhere(solid_mask)
+    N = len(valid_voxels)
+    # Map (x, y, z) → compact index
+    index3d[valid_voxels[:, 0], valid_voxels[:, 1], valid_voxels[:, 2]] = np.arange(N, dtype=np.int32)
+
+    print(index3d.shape)
+    return index3d
+
+
+class GraphCSR:
+    def __init__(self, x1, x2, z1, z2, teleports: dict[Point3D, Point3D] = None,
+                 graph: coo_matrix | str = None):
+        """
+        A precomputed `Graph` of the blocks in a specified area in a minecraft world using a compressed sparse row (CSR) format internally.
+        Parameters
+        ----------
+        x1, x2, z1, z2 : int
+            The coordinates of the corners of the area to build the graph for. These are expanded to fill out to chunk boundaries.
+        teleports
+            A dictionary of all teleports in the form {teleport_from: teleport_to}
+        graph : coo_matrix | str
+            If a `coo_matrix` is provided, it is used as the graph. If a string is provided, it is treated as a path to a `.npz` file to load the graph from.
+            If neither is provided, the graph is built from the block mask.
+        """
+        self.teleports = teleports if teleports is not None else {}
+
+        self.x_min = min(x1, x2)
+        self.x_max = max(x1, x2)
+        self.z_min = min(z1, z2)
+        self.z_max = max(z1, z2)
+
+        self.x_min = (self.x_min >> 4) << 4
+        self.x_max = ((self.x_max + 15) >> 4) << 4
+        self.z_min = (self.z_min >> 4) << 4
+        self.z_max = ((self.z_max + 15) >> 4) << 4
+
+        util.log("Building block mask...")
+        self.air_mask = block_mask.build_block_mask(self.x_min, self.x_max, self.z_min, self.z_max)
+
+        self.N = len(np.argwhere(self.air_mask))
+
+        self.node_index = None
+        if graph is None:
+            self.graph, self.node_index = build_sparse_graph_streamed(self.air_mask, self.teleports)
+        elif isinstance(graph, str):
+            self.graph = load_npz(graph)
+
+        if self.node_index is None:
+            self.node_index = calc_index(self.air_mask)
+
+        util.log("Creating reverse index...")
+        self.valid_voxels = np.argwhere(self.air_mask)
+        self.reverse_index = np.full((self.N, 3), -1, dtype=np.int32)
+        self.reverse_index[np.arange(self.N)] = self.valid_voxels
+
+
+    def dijkstra(self, start: Point3D, limit=np.inf) -> tuple[np.ndarray, np.ndarray]:
+        """
+        Run Dijkstra's algorithm on the graph starting from a given point.
+        Parameters
+        ----------
+        start : Point3D
+            The starting point for the pathfinding.
+        limit : int
+            The maximum distance to go.
+        Returns
+        -------
+        tuple[np.ndarray, np.ndarray]
+            A tuple containing the distances from the start point to all other points and the predecessor indices.
+        """
+        start_idx = self.point_to_index(start)
+        distances, predecessors = csgraph.dijkstra(
+            self.graph,
+            directed=True,
+            indices=[start_idx],
+            return_predecessors=True,
+            limit=limit
+        )
+        return distances[0], predecessors[0]
+
+    def shortest_paths(self, start: Point3D, targets: list[Point3D], limit=np.inf) -> tuple[
+        dict[Point3D, float], dict[Point3D, list[Point3D]]]:
+        """
+        Run Dijkstra's algorithm on the graph starting from a given point to multiple targets.
+        Parameters
+        ----------
+        start : Point3D
+            The starting point for the pathfinding.
+        targets : list[Point3D]
+            A list of target points to find the shortest paths to.
+        limit : int
+            The maximum distance to go.
+        Returns
+        -------
+        tuple[dict[Point3D, float], dict[Point3D, list[Point3D]]]
+            A tuple containing a dictionary of distances from the start point to each target and a dictionary of paths from the start point to each target.
+        """
+        start_idx = self.point_to_index(start)
+
+        distances, predecessors = self.dijkstra(start, limit)
+
+        target_indices = [self.point_to_index(target) for target in targets]
+
+        distances = distances[target_indices]
+
+        distances = {targets[i]: float(distances[i] / 10) for i in range(len(targets))}
+
+        paths = {}
+        # convert predecessors to point3D paths
+        for i, idx in enumerate(target_indices):
+            if predecessors[idx] == -9999:
+                paths[targets[i]] = []
+                continue
+
+            path = []
+            current_idx = idx
+            while current_idx != start_idx:
+                path.append(self.index_to_point(current_idx))
+                current_idx = predecessors[current_idx]
+            path.append(start)
+            path.reverse()
+            paths[targets[i]] = path
+
+        return distances, paths
+
+    def pairwise_shortest_paths(self, points: list[Point3D], limit=np.inf):
+        """
+        Calculate the shortest paths between all pairs of points in a list.
+        Parameters
+        ----------
+        points : list[Point3D]
+            A list of points to calculate the shortest paths between.
+        limit : int
+            The maximum distance to go.
+        Returns
+        -------
+        dict[tuple[Point3D, Point3D], tuple[float, list[Point3D]]]
+            A dictionary where keys are tuples of points and values are tuples of distance and path.
+        """
+        all_dists = {}
+        all_paths = {}
+        for i in tqdm(range(len(points)), desc="Finding shortest paths"):
+            start = points[i]
+            distances, paths = self.shortest_paths(start, points, limit)
+            all_dists[start] = distances
+            all_paths[start] = paths
+
+        print(all_dists)
+
+        dist_matrix = algorithms.floyd_warshall(
+            [[all_dists[p1][p2] if all_dists[p1][p2] >= 0 else config.UNKNOWN_PATH_COST
+              for p2 in points]
+             for p1 in points])
+
+        util.log("Writing distance matrix to tsp files.")
+        lootrun_pathfinder.distances.save_as_tsp(dist_matrix)
+
+        return dist_matrix, all_paths
+
+    def node_count(self) -> int:
+        """Get the amount of nodes in the graph."""
+        return self.N
+
+    def point_to_index(self, point: Point3D) -> int:
+        """
+        Convert a Point3D to its corresponding index in the graph.
+        """
+        x = point.x - self.x_min
+        z = point.z - self.z_min
+
+        idx = self.node_index[x, point.y, z]
+        if idx == -1:
+            raise ValueError("Point is not a passable block.")
+        return idx
+
+    def index_to_point(self, index: int) -> Point3D:
+        """
+        Convert an index in the graph to its corresponding Point3D.
+        """
+        if index < 0 or index >= self.N:
+            raise IndexError("Index out of bounds.")
+
+        x, y, z = self.reverse_index[index]
+
+        return Point3D(x + self.x_min, y, z + self.z_min)

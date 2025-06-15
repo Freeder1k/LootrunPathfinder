@@ -3,7 +3,7 @@ from multiprocessing import Pool
 
 from python_tsp.heuristics import solve_tsp_simulated_annealing, solve_tsp_local_search
 
-import util
+from lootrun_pathfinder import util
 
 
 def _init_worker(distance_matrix1):

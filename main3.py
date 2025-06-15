@@ -6,6 +6,8 @@ from multiprocessing import Lock
 
 import numpy as np
 
+from lootrun_pathfinder.graph_csr import GraphCSR
+
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lootrun_pathfinder import distances, pathing, util, tsp, config, block_manager
 from lootrun_pathfinder.point_3d import Point3D
@@ -14,7 +16,7 @@ from scripts import path_map
 
 def main():
     # file = input('Input file name:\n')
-    file = "../data/chest_coords.json"
+    file = "data/chest_coords.json"
     with open(file, 'r') as f:
         chests = [Point3D.from_json(c) for c in json.load(f)['chests']]
 
@@ -24,8 +26,24 @@ def main():
     util.log("Initializing block manager...")
     block_manager.lock = Lock()
 
+    util.log("Initializing graph...")
+    x_min = 433
+    x_max = 1560
+    z_min = -986
+    z_max = -456
+
+    x_min = (x_min >> 4) << 4
+    x_max = ((x_max + 15) >> 4) << 4
+    z_min = (z_min >> 4) << 4
+    z_max = ((z_max + 15) >> 4) << 4
+
+    graph = GraphCSR(x_min, x_max, z_min, z_max, config.TELEPORTS, graph="data/graph.npz")
+
     util.log("Calculating distance matrix...")
-    dist_matrix = distances.calculate_distance_matrix(chests)
+    chests = [graph.index_to_point(idx) for idx in np.random.randint(0, graph.node_count(), size=100)]
+    print('asdf')
+    dist_matrix, paths = graph.pairwise_shortest_paths(chests, 10000)
+
     unknown_distances = [chests[i] for i in range(len(chests)) if dist_matrix[0][i] == config.UNKNOWN_PATH_COST]
     if len(unknown_distances) > 0:
         util.log("Couldn't calculate distances to chests:", unknown_distances)
@@ -47,7 +65,7 @@ def main():
 
     note1 = {"location": chests[0].to_json(),
              "note": f"Chest count: {len(chests)}\nTotal distance: {total_dist / 10}"}
-    with open("config.py", "r") as f:
+    with open("lootrun_pathfinder/config.py", "r") as f:
         configtxt = f.read()
     note2 = {"location": chests[0].transposed(dy=20).to_json(), "note": configtxt}
 

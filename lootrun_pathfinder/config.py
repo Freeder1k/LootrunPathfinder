@@ -7,7 +7,7 @@ from lootrun_pathfinder.point_3d import Point3D
 
 # general config
 DEBUG = True
-MULTIPROCESSING_PROCESS_COUNT = 7
+MULTIPROCESSING_PROCESS_COUNT = 1
 LOG_FILE: Final = True
 LOG_FILE_NAME: Final = "../pfinder.log"
 
