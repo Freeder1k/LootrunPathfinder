@@ -47,8 +47,8 @@ def build_block_mask(x_min, x_max, z_min, z_max):
                 if section_mask is None:
                     continue
 
-                # Convert section_mask to NumPy array and reshape
-                section_array = np.frombuffer(section_mask.unpack(), dtype=np.uint8).astype(bool).reshape(16, 16, 16)
+                # Convert section_mask to NumPy array and reshape and transpose
+                section_array = np.frombuffer(section_mask.unpack(), dtype=np.uint8).astype(bool).reshape(16, 16, 16).transpose((2, 0, 1))
                 # Global coordinates
                 x0 = (chunk_x << 4) - x_min
                 y0 = section_y << 4
