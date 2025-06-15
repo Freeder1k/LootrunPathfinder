@@ -20,28 +20,34 @@ def main():
     with open(file, 'r') as f:
         chests = [Point3D.from_json(c) for c in json.load(f)['chests']]
 
+
     util.log('=' * 100)
     util.log('=' * 100)
 
     util.log("Initializing block manager...")
     block_manager.lock = Lock()
 
+    chests = [chest for chest in chests if block_manager.is_passable(chest)]
+    print(len(chests))
+    # print min and max x and z coordinates of chests
+    util.log("Chest coordinates:")
+    x_min = min(c.x for c in chests)
+    x_max = max(c.x for c in chests)
+    z_min = min(c.z for c in chests)
+    z_max = max(c.z for c in chests)
+    util.log("Min x:", x_min, "Max x:", x_max)
+    util.log("Min z:", z_min, "Max z:", z_max)
+
     util.log("Initializing graph...")
-    x_min = 433
-    x_max = 1560
-    z_min = -986
-    z_max = -456
 
-    x_min = (x_min >> 4) << 4
-    x_max = ((x_max + 15) >> 4) << 4
-    z_min = (z_min >> 4) << 4
-    z_max = ((z_max + 15) >> 4) << 4
+    x_min = ((x_min - 50) >> 4) << 4
+    x_max = (((x_max + 50) + 15) >> 4) << 4
+    z_min = ((z_min - 50) >> 4) << 4
+    z_max = (((z_max + 50) + 15) >> 4) << 4
 
-    graph = GraphCSR(x_min, x_max, z_min, z_max, config.TELEPORTS, graph="data/graph.npz")
+    graph = GraphCSR(x_min, x_max, z_min, z_max, config.TELEPORTS)#, graph="data/graph.npz")
 
     util.log("Calculating distance matrix...")
-    chests = [graph.index_to_point(idx) for idx in np.random.randint(0, graph.node_count(), size=100)]
-    print('asdf')
     dist_matrix, paths = graph.pairwise_shortest_paths(chests, 10000)
 
     unknown_distances = [chests[i] for i in range(len(chests)) if dist_matrix[0][i] == config.UNKNOWN_PATH_COST]
