@@ -29,8 +29,13 @@ def cost(x0, y0, z0, dx, dy, dz, air_mask):
         else:  # diagonal edges
             return 14
 
+def resize_no_fill(arr, new_size):
+    old_size = arr.size
+    new_arr = np.empty(new_size, dtype=arr.dtype)
+    new_arr[:old_size] = arr
+    return new_arr
 
-def _graph_generator(index, valid_voxels, air_mask, teleports=None) -> Iterator[csr_array]:
+def _graph_generator(index, valid_voxels, air_mask, teleports=None) -> csr_array:
     X, Y, Z = index.shape
     N = len(valid_voxels)
     neighbor_offsets = [
@@ -50,16 +55,15 @@ def _graph_generator(index, valid_voxels, air_mask, teleports=None) -> Iterator[
         i = index[x1, y1, z1]
         j = index[x2, y2, z2]
         teleport_list[i] = j
-    print("Num tps:", sum(teleport_list) + N)
+    util.log("Num tps:", sum(teleport_list) + N)
 
-    chunk_size = 20
-    data = np.empty(1 << chunk_size, dtype=np.uint8)
-    indices = np.empty(1 << chunk_size, dtype=np.int32)
-    indptr = np.empty((1 << chunk_size) + 1, dtype=np.int32)
+    alloc_size = N
+    data = np.empty(alloc_size, dtype=np.uint8)
+    indices = np.empty(alloc_size, dtype=np.int32)
+    indptr = np.empty(N + 1, dtype=np.int32)
 
     cursor = 0  # insertion pointer
     indptr[0] = 0
-    indptr_cursor = 1
 
     for i, (x0, y0, z0) in enumerate(tqdm(valid_voxels, desc="Building graph", unit="blocks")):
         for dx, dy, dz in neighbor_offsets:
@@ -80,25 +84,18 @@ def _graph_generator(index, valid_voxels, air_mask, teleports=None) -> Iterator[
             data[cursor] = 1
             cursor += 1
 
-        indptr[indptr_cursor] = cursor
-        indptr_cursor += 1
+        indptr[i + 1] = cursor
 
-        # Flush every 2^chunk_size entries (account for all possible  edges and teleports)
-        if cursor > (1 << chunk_size) - len(neighbor_offsets) - 1 or indptr_cursor > 1 << chunk_size:
-            yield csr_array(
-                (data[:cursor].copy(), indices[:cursor].copy(), indptr[:indptr_cursor].copy()),
-                shape=(indptr_cursor - 1, N)
-            )
+        # Expand the arrays if necessary
+        if cursor >= alloc_size - len(neighbor_offsets) - 1:
+            alloc_size = int(alloc_size * 1.5)
+            data = resize_no_fill(data, alloc_size)
+            indices = resize_no_fill(indices, alloc_size)
 
-            cursor = 0
-            indptr_cursor = 1
-
-    # Yield remaining
-    if cursor > 0 or indptr_cursor > 1:
-        yield csr_array(
-            (data[:cursor], indices[:cursor], indptr[:indptr_cursor]),
-            shape=(indptr_cursor-1, N)
-        )
+    return csr_array(
+        (data[:cursor], indices[:cursor], indptr),
+        shape=(N, N)
+    )
 
 
 def build_sparse_graph_streamed(air_mask, teleports=None):
@@ -109,7 +106,7 @@ def build_sparse_graph_streamed(air_mask, teleports=None):
     # Map (x, y, z) → compact index
     index3d[valid_voxels[:, 0], valid_voxels[:, 1], valid_voxels[:, 2]] = np.arange(N, dtype=np.int32)
 
-    graph = vstack(list(_graph_generator(index3d, valid_voxels, air_mask, teleports)), format='csr')
+    graph = _graph_generator(index3d, valid_voxels, air_mask, teleports)
 
     return graph, index3d
 
