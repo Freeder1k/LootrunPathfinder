@@ -116,12 +116,6 @@ def _graph_generator2(index, valid_voxels, air_mask, teleports=None) -> csr_arra
         i = index[x1, y1, z1]
         j = index[x2, y2, z2]
         teleport_list[i] = j
-    util.log("Num tps:", sum(teleport_list) + N)
-
-    alloc_size = N
-    data = np.empty(alloc_size, dtype=np.uint8)
-    indices = np.empty(alloc_size, dtype=np.int32)
-    indptr = np.empty(N + 1, dtype=np.int32)
 
     # Call the Cython function to build the graph
     data, indices, indptr = build_graph_cython(
