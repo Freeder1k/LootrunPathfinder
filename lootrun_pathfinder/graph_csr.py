@@ -125,8 +125,7 @@ def _graph_generator2(index, valid_voxels, air_mask, teleports=None) -> csr_arra
 
     # Call the Cython function to build the graph
     data, indices, indptr = build_graph_cython(
-        valid_voxels, index, data, indices, indptr, teleport_list,
-        X, Y, Z, N, air_mask
+        valid_voxels, index, teleport_list, air_mask
     )
 
     return csr_array(

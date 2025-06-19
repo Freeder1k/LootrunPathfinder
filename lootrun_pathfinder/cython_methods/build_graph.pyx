@@ -1,9 +1,9 @@
 # cython: boundscheck=False, wraparound=False
-import numpy as np
-import time
-from tqdm import tqdm
 cimport numpy as cnp
 cimport cython
+
+import numpy as np
+from tqdm import tqdm
 
 # Initialize NumPy's C API
 cnp.import_array()
@@ -13,23 +13,30 @@ cdef int[10][3] neighbor_offsets = [
     [1, 0, 1], [1, 0, -1], [-1, 0, 1], [-1, 0, -1]  # diagonal directions
 ]
 
-def near_ground(int x, int y, int z, int height, cnp.ndarray[cnp.uint8_t, ndim=3] air_mask):
-    for dy in range(2, height + 1):
+def near_ground(
+        cnp.int32_t x, cnp.int32_t y, cnp.int32_t z,
+        cnp.ndarray[cnp.uint8_t, ndim=3] air_mask
+) -> bool:
+    for dy in range(2, 6 + 1):
         if not air_mask[x, y - dy, z]:
             return True
     return False
 
-def cost(int x0, int y0, int z0, int dx, int dy, int dz, cnp.ndarray[cnp.uint8_t, ndim=3] air_mask):
+def cost(
+        cnp.int32_t x0, cnp.int32_t y0, cnp.int32_t z0,
+        cnp.int32_t dx, cnp.int32_t dy, cnp.int32_t dz,
+        cnp.ndarray[cnp.uint8_t, ndim=3] air_mask
+) -> cnp.uint8_t:
     if dy == 1:  # special cost for upward edges
-        if near_ground(x0, y0, z0, 6, air_mask):
-            return 20
+        if near_ground(x0, y0, z0, air_mask):
+            return <cnp.uint8_t> 20
         else:
-            return 40
+            return <cnp.uint8_t> 40
     else:
         if dx == 0 or dz == 0:  # straight edges
-            return 10
+            return <cnp.uint8_t> 10
         else:  # diagonal edges
-            return 14
+            return <cnp.uint8_t> 14
 
 def resize_no_fill(cnp.ndarray arr, int new_size):
     cdef int old_size = arr.size
@@ -39,19 +46,25 @@ def resize_no_fill(cnp.ndarray arr, int new_size):
 
 @cython.boundscheck(False)
 @cython.wraparound(False)
-def build_graph_cython(cnp.ndarray[cnp.int32_t, ndim=2] valid_voxels,
-                       cnp.ndarray[cnp.int32_t, ndim=3] index,
-                       cnp.ndarray[cnp.uint8_t, ndim=1] data,
-                       cnp.ndarray[cnp.int32_t, ndim=1] indices,
-                       cnp.ndarray[cnp.int32_t, ndim=1] indptr,
-                       cnp.ndarray[cnp.int32_t, ndim=1] teleport_list,
-                       int X, int Y, int Z, int N,
-                       cnp.ndarray[cnp.uint8_t, ndim=3] air_mask):
-    cdef int i, cursor, alloc_size, x0, y0, z0, x1, y1, z1, j
-    cdef int dx, dy, dz, teleport_to
+def build_graph_cython(
+        cnp.ndarray[cnp.int32_t, ndim=2] valid_voxels,
+        cnp.ndarray[cnp.int32_t, ndim=3] index,
+        cnp.ndarray[cnp.int32_t, ndim=1] teleport_list,
+        cnp.ndarray[cnp.uint8_t, ndim=3] air_mask
+):
+    cdef cnp.int32_t X, Y, Z, x0, y0, z0, x1, y1, z1, dx, dy, dz
+    cdef int N, alloc_size
+    cdef int i, j, teleport_to, cursor
+
+    X, Y, Z = index.shape[0], index.shape[1], index.shape[2]
+    N = len(valid_voxels)
+    alloc_size = N
+
+    cdef cnp.ndarray[cnp.uint8_t, ndim=1] data = np.empty(alloc_size, dtype=np.uint8)
+    cdef cnp.ndarray[cnp.int32_t, ndim=1] indices = np.empty(alloc_size, dtype=np.int32)
+    cdef cnp.ndarray[cnp.int32_t, ndim=1] indptr = np.empty(N + 1, dtype=np.int32)
 
     cursor = 0
-    alloc_size = data.shape[0]
     indptr[0] = 0
 
     # progress_bar = tqdm(total=N, desc="Building graph", unit="blocks")
@@ -85,8 +98,5 @@ def build_graph_cython(cnp.ndarray[cnp.int32_t, ndim=2] valid_voxels,
             alloc_size = int(alloc_size * 1.5)
             data = resize_no_fill(data, alloc_size)
             indices = resize_no_fill(indices, alloc_size)
-
-        # if (i & (report_interval - 1)) == 0:
-        #     progress_bar.update(report_interval)
 
     return data[:cursor], indices[:cursor], indptr
