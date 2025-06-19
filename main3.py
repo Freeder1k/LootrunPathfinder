@@ -27,7 +27,7 @@ def main():
     util.log("Initializing block manager...")
     block_manager.lock = Lock()
 
-    chests = [chest for chest in chests if block_manager.is_passable(chest)][:5]
+    chests = [chest for chest in chests if block_manager.is_passable(chest)]
     print(len(chests))
     # print min and max x and z coordinates of chests
     util.log("Chest coordinates:")
@@ -44,8 +44,8 @@ def main():
     x_max = (((x_max + 50) + 15) >> 4) << 4
     z_min = ((z_min - 50) >> 4) << 4
     z_max = (((z_max + 50) + 15) >> 4) << 4
-
-    graph = GraphCSR(x_min, x_max, z_min, z_max, config.TELEPORTS, graph="data/graph.npz")
+    print(x_min, z_min)
+    graph = GraphCSR(x_min, x_max, z_min, z_max, config.TELEPORTS)#, graph="data/graph.npz")
 
     util.log("Calculating distance matrix...")
     dist_matrix, paths = graph.pairwise_shortest_paths(chests, 10000)

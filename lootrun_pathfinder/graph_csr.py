@@ -1,8 +1,7 @@
 from typing import Iterator
 
 import numpy as np
-from scipy.sparse import coo_matrix
-from scipy.sparse import load_npz
+from scipy.sparse import load_npz, vstack, csr_array
 from tqdm import tqdm
 
 from lootrun_pathfinder import util, block_mask, config, algorithms
@@ -31,7 +30,7 @@ def cost(x0, y0, z0, dx, dy, dz, air_mask):
             return 14
 
 
-def _graph_generator(index, valid_voxels, air_mask, teleports=None) -> Iterator[coo_matrix]:
+def _graph_generator(index, valid_voxels, air_mask, teleports=None) -> Iterator[csr_array]:
     X, Y, Z = index.shape
     N = len(valid_voxels)
     neighbor_offsets = [
@@ -41,40 +40,65 @@ def _graph_generator(index, valid_voxels, air_mask, teleports=None) -> Iterator[
     if teleports is None:
         teleports = {}
 
+    teleport_list = np.full(N, -1,  dtype=np.int32)
+    for p1, p2 in teleports.items():
+        x1, y1, z1 = p1.x - 416, p1.y, p1.z + 1200
+        x2, y2, z2 = p2.x - 416, p2.y, p2.z + 1200
+        if not(0 <= x1 < X and 0 <= y1 < Y and 0 <= z1 < Z
+               and 0 <= x2 < X and 0 <= y2 < Y and 0 <= z2 < Z):
+            continue
+        i = index[x1, y1, z1]
+        j = index[x2, y2, z2]
+        teleport_list[i] = j
+    print("Num tps:", sum(teleport_list) + N)
+
     chunk_size = 20
-    rows = np.empty(1 << chunk_size, dtype=np.int32)
-    cols = np.empty(1 << chunk_size, dtype=np.int32)
-    data = np.empty(1 << chunk_size, dtype=np.uint8)  # if your costs fit in 1 byte
-    ptr = 0  # insertion pointer
+    data = np.empty(1 << chunk_size, dtype=np.uint8)
+    indices = np.empty(1 << chunk_size, dtype=np.int32)
+    indptr = np.empty((1 << chunk_size) + 1, dtype=np.int32)
+
+    cursor = 0  # insertion pointer
+    indptr[0] = 0
+    indptr_cursor = 1
 
     for i, (x0, y0, z0) in enumerate(tqdm(valid_voxels, desc="Building graph", unit="blocks")):
         for dx, dy, dz in neighbor_offsets:
             x1, y1, z1 = x0 + dx, y0 + dy, z0 + dz
-            if 0 <= x1 < X and 0 <= y1 < Y and 0 <= z1 < Z:
-                j = index[x1, y1, z1]
-                if j != -1:
-                    rows[ptr] = i
-                    cols[ptr] = j
-                    data[ptr] = cost(x0, y0, z0, dx, dy, dz, air_mask)
-                    ptr += 1
-        # Handle teleports
-        if Point3D(x0, y0, z0) in teleports:
-            teleport_to = teleports[Point3D(x0, y0, z0)]
-            j = index[teleport_to.x, teleport_to.y, teleport_to.z]
-            if j != -1:
-                rows[ptr] = i
-                cols[ptr] = j
-                data[ptr] = 1
-                ptr += 1
+            if not(0 <= x1 < X and 0 <= y1 < Y and 0 <= z1 < Z):
+                continue
+            j = index[x1, y1, z1]
+            if j == -1:
+                continue
+            indices[cursor] = j
+            data[cursor] = cost(x0, y0, z0, dx, dy, dz, air_mask)
+            cursor += 1
 
-        # flush every 2^chunk_size entries (account for up to 6 edges and teleports)
-        if ptr > (1 << chunk_size) - len(neighbor_offsets) - 1:
-            yield coo_matrix((data[:ptr].copy(), (rows[:ptr].copy(), cols[:ptr].copy())), shape=(N, N))
-            ptr = 0
+        # Handle teleports
+        teleport_to = teleport_list[i]
+        if teleport_to != -1:
+            indices[cursor] = teleport_to
+            data[cursor] = 1
+            cursor += 1
+
+        indptr[indptr_cursor] = cursor
+        indptr_cursor += 1
+
+        # Flush every 2^chunk_size entries (account for all possible  edges and teleports)
+        if cursor > (1 << chunk_size) - len(neighbor_offsets) - 1 or indptr_cursor > 1 << chunk_size:
+            yield csr_array(
+                (data[:cursor].copy(), indices[:cursor].copy(), indptr[:indptr_cursor].copy()),
+                shape=(indptr_cursor - 1, N)
+            )
+
+            cursor = 0
+            indptr_cursor = 1
 
     # Yield remaining
-    if ptr > 0:
-        yield coo_matrix((data[:ptr], (rows[:ptr], cols[:ptr])), shape=(N, N))
+    if cursor > 0 or indptr_cursor > 1:
+        yield csr_array(
+            (data[:cursor], indices[:cursor], indptr[:indptr_cursor]),
+            shape=(indptr_cursor-1, N)
+        )
 
 
 def build_sparse_graph_streamed(air_mask, teleports=None):
@@ -85,12 +109,9 @@ def build_sparse_graph_streamed(air_mask, teleports=None):
     # Map (x, y, z) → compact index
     index3d[valid_voxels[:, 0], valid_voxels[:, 1], valid_voxels[:, 2]] = np.arange(N, dtype=np.int32)
 
-    partial_graphs = list(_graph_generator(index3d, valid_voxels, air_mask, teleports))
+    graph = vstack(list(_graph_generator(index3d, valid_voxels, air_mask, teleports)), format='csr')
 
-    util.log("Converting to graph CSR format...")
-    full_graph = sum(partial_graphs).tocsr()  # Add batches together
-
-    return full_graph, index3d
+    return graph, index3d
 
 
 def calc_index(solid_mask):
@@ -107,7 +128,7 @@ def calc_index(solid_mask):
 
 class GraphCSR:
     def __init__(self, x1, x2, z1, z2, teleports: dict[Point3D, Point3D] = None,
-                 graph: coo_matrix | str = None):
+                 graph: csr_array | str = None):
         """
         A precomputed `Graph` of the blocks in a specified area in a minecraft world using a compressed sparse row (CSR) format internally.
         Parameters
@@ -116,7 +137,7 @@ class GraphCSR:
             The coordinates of the corners of the area to build the graph for. These are expanded to fill out to chunk boundaries.
         teleports
             A dictionary of all teleports in the form {teleport_from: teleport_to}
-        graph : coo_matrix | str
+        graph : csr_array | str
             If a `coo_matrix` is provided, it is used as the graph. If a string is provided, it is treated as a path to a `.npz` file to load the graph from.
             If neither is provided, the graph is built from the block mask.
         """
