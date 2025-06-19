@@ -10,6 +10,8 @@ import lootrun_pathfinder.distances
 
 from scipy.sparse import csgraph
 
+from lootrun_pathfinder.cython_methods.build_graph import build_graph_cython
+
 def near_ground(x, y, z, height, air_mask):
     for dy in range(2, height + 1):
         if not air_mask[x, y - dy, z]:
@@ -97,16 +99,51 @@ def _graph_generator(index, valid_voxels, air_mask, teleports=None) -> csr_array
         shape=(N, N)
     )
 
+def _graph_generator2(index, valid_voxels, air_mask, teleports=None) -> csr_array:
+    util.log("Building graph with Cython...")
+    X, Y, Z = index.shape
+    N = len(valid_voxels)
+    if teleports is None:
+        teleports = {}
+
+    teleport_list = np.full(N, -1, dtype=np.int32)
+    for p1, p2 in teleports.items():
+        x1, y1, z1 = p1.x - 416, p1.y, p1.z + 1200
+        x2, y2, z2 = p2.x - 416, p2.y, p2.z + 1200
+        if not (0 <= x1 < X and 0 <= y1 < Y and 0 <= z1 < Z
+                and 0 <= x2 < X and 0 <= y2 < Y and 0 <= z2 < Z):
+            continue
+        i = index[x1, y1, z1]
+        j = index[x2, y2, z2]
+        teleport_list[i] = j
+    util.log("Num tps:", sum(teleport_list) + N)
+
+    alloc_size = N
+    data = np.empty(alloc_size, dtype=np.uint8)
+    indices = np.empty(alloc_size, dtype=np.int32)
+    indptr = np.empty(N + 1, dtype=np.int32)
+
+    # Call the Cython function to build the graph
+    data, indices, indptr = build_graph_cython(
+        valid_voxels, index, data, indices, indptr, teleport_list,
+        X, Y, Z, N, air_mask
+    )
+
+    return csr_array(
+        (data, indices, indptr),
+        shape=(N, N)
+    )
+
 
 def build_sparse_graph_streamed(air_mask, teleports=None):
     util.log("Indexing valid blocks...")
     index3d = np.full(air_mask.shape, -1, dtype=np.int32)
-    valid_voxels = np.argwhere(air_mask)
+    valid_voxels = np.argwhere(air_mask).astype(np.int32)
     N = len(valid_voxels)
     # Map (x, y, z) → compact index
     index3d[valid_voxels[:, 0], valid_voxels[:, 1], valid_voxels[:, 2]] = np.arange(N, dtype=np.int32)
 
-    graph = _graph_generator(index3d, valid_voxels, air_mask, teleports)
+    graph = _graph_generator2(index3d, valid_voxels, air_mask, teleports)
 
     return graph, index3d
 
