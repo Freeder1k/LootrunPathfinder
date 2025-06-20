@@ -1,4 +1,4 @@
-# cython: boundscheck=False, wraparound=False
+# cython: boundscheck=False, wraparound=False, cdivision=True
 import time
 
 cimport numpy as cnp
@@ -13,8 +13,6 @@ cdef int[10][3] neighbor_offsets = [
     [1, 0, 1], [1, 0, -1], [-1, 0, 1], [-1, 0, -1]  # diagonal directions
 ]
 
-@cython.boundscheck(False)
-@cython.wraparound(False)
 cdef bint near_ground(
         cnp.int32_t x, cnp.int32_t y, cnp.int32_t z,
         cnp.uint8_t[:, :, :] air_mask
@@ -36,8 +34,8 @@ def build_graph_cython(
         cnp.uint8_t[:, :, :] air_mask
 ):
     cdef cnp.int32_t X, Y, Z, x0, y0, z0, x1, y1, z1, dx, dy, dz
-    cdef int N, alloc_size, n_offsets, n_tps
-    cdef int i, j, teleport_to, cursor
+    cdef cnp.int32_t N, alloc_size, n_offsets, n_tps
+    cdef cnp.int32_t i, j, offset, teleport_to, cursor
     cdef cnp.uint8_t cost
 
     X, Y, Z = index.shape[0], index.shape[1], index.shape[2]
