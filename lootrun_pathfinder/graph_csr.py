@@ -1,161 +1,15 @@
-from typing import Iterator
-
 import numpy as np
-from scipy.sparse import load_npz, vstack, csr_array
+from scipy.sparse import csgraph
 from tqdm import tqdm
 
-from lootrun_pathfinder import util, block_mask, config, algorithms
-from lootrun_pathfinder.point_3d import Point3D
 import lootrun_pathfinder.distances
-
-from scipy.sparse import csgraph
-
-from lootrun_pathfinder.cython_methods.build_graph import build_graph_cython
-
-def near_ground(x, y, z, height, air_mask):
-    for dy in range(2, height + 1):
-        if not air_mask[x, y - dy, z]:
-            return True
-    return False
-
-
-def cost(x0, y0, z0, dx, dy, dz, air_mask):
-    if dy == 1:  # special cost for upward edges
-        if near_ground(x0, y0, z0, 6, air_mask):
-            return 20
-        else:
-            return 40
-    else:
-        if dx == 0 or dz == 0:  # straight edges
-            return 10
-        else:  # diagonal edges
-            return 14
-
-def resize_no_fill(arr, new_size):
-    old_size = arr.size
-    new_arr = np.empty(new_size, dtype=arr.dtype)
-    new_arr[:old_size] = arr
-    return new_arr
-
-def _graph_generator(index, valid_voxels, air_mask, teleports=None) -> csr_array:
-    X, Y, Z = index.shape
-    N = len(valid_voxels)
-    neighbor_offsets = [
-        (-1, 0, 0), (1, 0, 0), (0, -1, 0), (0, 1, 0), (0, 0, -1), (0, 0, 1),  # cardinal directions
-        (1, 0, 1), (1, 0, -1), (-1, 0, 1), (-1, 0, -1)  # diagonal directions
-    ]
-    if teleports is None:
-        teleports = {}
-
-    teleport_list = np.full(N, -1,  dtype=np.int32)
-    for p1, p2 in teleports.items():
-        x1, y1, z1 = p1.x - 416, p1.y, p1.z + 1200
-        x2, y2, z2 = p2.x - 416, p2.y, p2.z + 1200
-        if not(0 <= x1 < X and 0 <= y1 < Y and 0 <= z1 < Z
-               and 0 <= x2 < X and 0 <= y2 < Y and 0 <= z2 < Z):
-            continue
-        i = index[x1, y1, z1]
-        j = index[x2, y2, z2]
-        teleport_list[i] = j
-    util.log("Num tps:", sum(teleport_list) + N)
-
-    alloc_size = N
-    data = np.empty(alloc_size, dtype=np.uint8)
-    indices = np.empty(alloc_size, dtype=np.int32)
-    indptr = np.empty(N + 1, dtype=np.int32)
-
-    cursor = 0  # insertion pointer
-    indptr[0] = 0
-
-    for i, (x0, y0, z0) in enumerate(tqdm(valid_voxels, desc="Building graph", unit="blocks")):
-        for dx, dy, dz in neighbor_offsets:
-            x1, y1, z1 = x0 + dx, y0 + dy, z0 + dz
-            if not(0 <= x1 < X and 0 <= y1 < Y and 0 <= z1 < Z):
-                continue
-            j = index[x1, y1, z1]
-            if j == -1:
-                continue
-            indices[cursor] = j
-            data[cursor] = cost(x0, y0, z0, dx, dy, dz, air_mask)
-            cursor += 1
-
-        # Handle teleports
-        teleport_to = teleport_list[i]
-        if teleport_to != -1:
-            indices[cursor] = teleport_to
-            data[cursor] = 1
-            cursor += 1
-
-        indptr[i + 1] = cursor
-
-        # Expand the arrays if necessary
-        if cursor >= alloc_size - len(neighbor_offsets) - 1:
-            alloc_size = int(alloc_size * 1.5)
-            data = resize_no_fill(data, alloc_size)
-            indices = resize_no_fill(indices, alloc_size)
-
-    return csr_array(
-        (data[:cursor], indices[:cursor], indptr),
-        shape=(N, N)
-    )
-
-def _graph_generator2(index, valid_voxels, air_mask, teleports=None) -> csr_array:
-    util.log("Building graph with Cython...")
-    X, Y, Z = index.shape
-    N = len(valid_voxels)
-    if teleports is None:
-        teleports = {}
-
-    teleport_list = np.full(N, -1, dtype=np.int32)
-    for p1, p2 in teleports.items():
-        x1, y1, z1 = p1.x - 416, p1.y, p1.z + 1200
-        x2, y2, z2 = p2.x - 416, p2.y, p2.z + 1200
-        if not (0 <= x1 < X and 0 <= y1 < Y and 0 <= z1 < Z
-                and 0 <= x2 < X and 0 <= y2 < Y and 0 <= z2 < Z):
-            continue
-        i = index[x1, y1, z1]
-        j = index[x2, y2, z2]
-        teleport_list[i] = j
-
-    # Call the Cython function to build the graph
-    data, indices, indptr = build_graph_cython(
-        valid_voxels, index, teleport_list, air_mask
-    )
-
-    return csr_array(
-        (data, indices, indptr),
-        shape=(N, N)
-    )
-
-
-def build_sparse_graph_streamed(air_mask, teleports=None):
-    util.log("Indexing valid blocks...")
-    index3d = np.full(air_mask.shape, -1, dtype=np.int32)
-    valid_voxels = np.argwhere(air_mask).astype(np.int32)
-    N = len(valid_voxels)
-    # Map (x, y, z) → compact index
-    index3d[valid_voxels[:, 0], valid_voxels[:, 1], valid_voxels[:, 2]] = np.arange(N, dtype=np.int32)
-
-    graph = _graph_generator2(index3d, valid_voxels, air_mask, teleports)
-
-    return graph, index3d
-
-
-def calc_index(solid_mask):
-    util.log("Indexing valid blocks...")
-    index3d = np.full(solid_mask.shape, -1, dtype=np.int32)
-    valid_voxels = np.argwhere(solid_mask)
-    N = len(valid_voxels)
-    # Map (x, y, z) → compact index
-    index3d[valid_voxels[:, 0], valid_voxels[:, 1], valid_voxels[:, 2]] = np.arange(N, dtype=np.int32)
-
-    print(index3d.shape)
-    return index3d
+from lootrun_pathfinder import util, block_mask, config, algorithms
+from lootrun_pathfinder.cython_methods.build_graph import build_graph
+from lootrun_pathfinder.point_3d import Point3D
 
 
 class GraphCSR:
-    def __init__(self, x1, x2, z1, z2, teleports: dict[Point3D, Point3D] = None,
-                 graph: csr_array | str = None):
+    def __init__(self, x1, x2, z1, z2, teleports: dict[Point3D, Point3D] = None):
         """
         A precomputed `Graph` of the blocks in a specified area in a minecraft world using a compressed sparse row (CSR) format internally.
         Parameters
@@ -164,9 +18,6 @@ class GraphCSR:
             The coordinates of the corners of the area to build the graph for. These are expanded to fill out to chunk boundaries.
         teleports
             A dictionary of all teleports in the form {teleport_from: teleport_to}
-        graph : csr_array | str
-            If a `coo_matrix` is provided, it is used as the graph. If a string is provided, it is treated as a path to a `.npz` file to load the graph from.
-            If neither is provided, the graph is built from the block mask.
         """
         self.teleports = teleports if teleports is not None else {}
 
@@ -186,19 +37,7 @@ class GraphCSR:
         self.N = len(np.argwhere(self.air_mask))
 
         self.node_index = None
-        if graph is None:
-            self.graph, self.node_index = build_sparse_graph_streamed(self.air_mask, self.teleports)
-        elif isinstance(graph, str):
-            self.graph = load_npz(graph)
-
-        if self.node_index is None:
-            self.node_index = calc_index(self.air_mask)
-
-        util.log("Creating reverse index...")
-        self.valid_voxels = np.argwhere(self.air_mask)
-        self.reverse_index = np.full((self.N, 3), -1, dtype=np.int32)
-        self.reverse_index[np.arange(self.N)] = self.valid_voxels
-
+        self.graph, self.node_index, self.reverse_index = build_graph(self.air_mask, self.teleports)
 
     def dijkstra(self, start: Point3D, limit=np.inf) -> tuple[np.ndarray, np.ndarray]:
         """
@@ -248,7 +87,7 @@ class GraphCSR:
         target_indices = [self.point_to_index(target) for target in targets]
 
         distances = distances[target_indices]
-        distances = np.where(distances==np.inf, config.UNKNOWN_PATH_COST, distances)
+        distances = np.where(distances == np.inf, config.UNKNOWN_PATH_COST, distances)
 
         distances = {targets[i]: int(distances[i]) for i in range(len(targets))}
 
@@ -270,7 +109,8 @@ class GraphCSR:
 
         return distances, paths
 
-    def pairwise_shortest_paths(self, points: list[Point3D], limit=np.inf) -> tuple[list[list[int]], dict[Point3D, dict[Point3D, list[Point3D]]]]:
+    def pairwise_shortest_paths(self, points: list[Point3D], limit=np.inf) -> tuple[
+        list[list[int]], dict[Point3D, dict[Point3D, list[Point3D]]]]:
         """
         Calculate the shortest paths between all pairs of points in a list.
         Parameters

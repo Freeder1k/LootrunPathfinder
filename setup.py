@@ -5,8 +5,8 @@ import numpy as np
 
 extensions = [
     Extension(
-        name="build_graph",
-        sources=["build_graph.pyx"],
+        name="lootrun_pathfinder.cython_methods.build_graph",
+        sources=["lootrun_pathfinder\\cython_methods\\build_graph.pyx"],
         include_dirs=[np.get_include()],
         extra_compile_args=["/O2", "/GL", "/fp:fast", "/arch:AVX2"],
     )

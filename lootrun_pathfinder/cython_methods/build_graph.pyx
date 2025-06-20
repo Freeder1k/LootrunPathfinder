@@ -4,6 +4,9 @@ import time
 cimport numpy as cnp
 cimport cython
 import numpy as np
+from scipy.sparse import csr_array
+
+from lootrun_pathfinder import util
 
 # Initialize NumPy's C API
 cnp.import_array()
@@ -16,7 +19,7 @@ cdef int[10][3] neighbor_offsets = [
 cdef bint near_ground(
         cnp.int32_t x, cnp.int32_t y, cnp.int32_t z,
         cnp.uint8_t[:, :, :] air_mask
-):
+) except -1:
     if y < 7:
         return True
     cdef int dy
@@ -25,41 +28,96 @@ cdef bint near_ground(
             return True
     return False
 
-@cython.boundscheck(False)
-@cython.wraparound(False)
-def build_graph_cython(
-        cnp.int32_t[:, :] valid_voxels,
-        cnp.int32_t[:, :, :] index,
-        cnp.int32_t[:] teleport_list,
-        cnp.uint8_t[:, :, :] air_mask
-):
+cdef create_index(cnp.uint8_t[:,:,:] air_mask):
+    cdef cnp.int32_t X, Y, Z, N, i
+    X, Y, Z = air_mask.shape[0], air_mask.shape[1], air_mask.shape[2]
+    N = 0
+
+    # Count valid voxels
+    for x in range(X):
+        for y in range(Y):
+            for z in range(Z):
+                if air_mask[x, y, z]:
+                    N += 1
+
+    cdef cnp.int32_t[:,:,:] index = np.full((X, Y, Z), -1, dtype=np.int32)
+    cdef cnp.int32_t[:, :] rev_index = np.empty((N, 3), dtype=np.int32)
+
+    i = 0
+    for x in range(X):
+        for y in range(Y):
+            for z in range(Z):
+                if air_mask[x, y, z]:
+                    rev_index[i, 0] = x
+                    rev_index[i, 1] = y
+                    rev_index[i, 2] = z
+                    index[x, y, z] = i
+                    i += 1
+
+    return index, rev_index
+
+cdef resolve_teleports(cnp.int32_t[:,:,:] index, cnp.int32_t N, dict teleports):
+    cdef cnp.int32_t x0, y0, z0, x1, y1, z1, i, j
+    teleport_list = np.full(N, -1, dtype=np.int32)
+
+    for p0, p1 in teleports.items():
+        x0, y0, z0 = p0.x - 416, p0.y, p0.z + 1200
+        x1, y1, z1 = p1.x - 416, p1.y, p1.z + 1200
+        if not (0 <= x0 < index.shape[0] and 0 <= y0 < index.shape[1] and 0 <= z0 < index.shape[2]
+                and 0 <= x1 < index.shape[0] and 0 <= y1 < index.shape[1] and 0 <= z1 < index.shape[2]):
+            continue
+        i = index[x0, y0, z0]
+        j = index[x1, y1, z1]
+        if i == -1 or j == -1:
+            continue
+        teleport_list[i] = j
+
+    return teleport_list
+
+
+def build_graph(cnp.uint8_t[:,:,:] air_mask, dict teleports=None):
     cdef cnp.int32_t X, Y, Z, x0, y0, z0, x1, y1, z1, dx, dy, dz
     cdef cnp.int32_t N, alloc_size, n_offsets, n_tps
     cdef cnp.int32_t i, j, offset, teleport_to, cursor
     cdef cnp.uint8_t cost
 
-    X, Y, Z = index.shape[0], index.shape[1], index.shape[2]
-    N = len(valid_voxels)
-    n_offsets = len(neighbor_offsets)
+    cdef cnp.int32_t[:,:,:] index
+    cdef cnp.int32_t[:, :] rev_index
+    cdef cnp.int32_t[:] teleport_list
 
-    n_tps = 0
-    for i in range(N):
-        if teleport_list[i] != -1:
-            n_tps += 1
+    cdef cnp.uint8_t[:] data
+    cdef cnp.int32_t[:] indices
+    cdef cnp.int32_t[:] indptr
+
+    X, Y, Z = air_mask.shape[0], air_mask.shape[1], air_mask.shape[2]
+    util.log("Indexing valid blocks...")
+    index, rev_index = create_index(air_mask)
+    N = rev_index.shape[0]
+
+    util.log("Resolving teleports...")
+    if teleports is None:
+        teleports = {}
+    n_tps = len(teleports)
+    teleport_list = resolve_teleports(index, N, teleports)
+
+
+    util.log("Initializing arrays...")
+    n_offsets = sizeof(neighbor_offsets) // sizeof(neighbor_offsets[0])
 
     alloc_size = N * n_offsets + n_tps
 
-    cdef cnp.uint8_t[:] data = np.empty(alloc_size, dtype=np.uint8)
-    cdef cnp.int32_t[:] indices = np.empty(alloc_size, dtype=np.int32)
-    cdef cnp.int32_t[:] indptr = np.empty(N + 1, dtype=np.int32)
+    data = np.empty(alloc_size, dtype=np.uint8)
+    indices = np.empty(alloc_size, dtype=np.int32)
+    indptr = np.empty(N + 1, dtype=np.int32)
 
     cursor = 0
     indptr[0] = 0
 
+    util.log("Building graph...")
     start_time = time.time()
 
     for i in range(N):
-        x0, y0, z0 = valid_voxels[i, 0], valid_voxels[i, 1], valid_voxels[i, 2]
+        x0, y0, z0 = rev_index[i, 0], rev_index[i, 1], rev_index[i, 2]
         for offset in range(n_offsets):
             dx, dy, dz = neighbor_offsets[offset][0], neighbor_offsets[offset][1], neighbor_offsets[offset][2]
             x1, y1, z1 = x0 + dx, y0 + dy, z0 + dz
@@ -73,14 +131,14 @@ def build_graph_cython(
             # Manually inlined cost function (cost(x0, y0, z0, dx, dy, dz, air_mask))
             if dy == 1:  # special cost for upward edges
                 if near_ground(x0, y0, z0, air_mask):
-                    cost = <cnp.uint8_t> 20
+                    cost = 20
                 else:
-                    cost = <cnp.uint8_t> 40
+                    cost = 40
             else:
                 if dx == 0 or dz == 0:
-                    cost = <cnp.uint8_t> 10 # straight edges
+                    cost = 10 # straight edges
                 else:
-                    cost = <cnp.uint8_t> 14 # diagonal edges
+                    cost = 14 # diagonal edges
             data[cursor] = cost
 
             cursor += 1
@@ -94,6 +152,8 @@ def build_graph_cython(
 
         indptr[i + 1] = cursor
 
-    print(f"Speed: {N/(time.time() - start_time)} blocks/s")
+    util.log(f"Finished building graph. Speed: {N/(time.time() - start_time):.0f} blocks/s")
 
-    return data[:cursor], indices[:cursor], indptr
+    graph = csr_array((data[:cursor], indices[:cursor], indptr), shape=(N, N))
+
+    return graph, index, rev_index
