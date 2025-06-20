@@ -6,9 +6,9 @@ import numpy as np
 extensions = [
     Extension(
         name="lootrun_pathfinder.cython_methods.build_graph",
-        sources=["lootrun_pathfinder\\cython_methods\\build_graph.pyx"],
+        sources=["lootrun_pathfinder/cython_methods/build_graph.pyx"],
         include_dirs=[np.get_include()],
-        extra_compile_args=["/O2", "/GL", "/fp:fast", "/arch:AVX2"],
+        extra_compile_args=["/O2", "/GL", "/fp:fast", "/arch:AVX2", "-O3", "-march=native"],
     )
 ]
 
