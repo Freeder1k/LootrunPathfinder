@@ -127,7 +127,7 @@ class GraphCSR:
             target_indices=target_indices,
             reverse_index=self.reverse_index,
             return_predecessors=True,
-            limit=50000
+            limit=10000
         )
 
         # distances, predecessors = self.all_shortest_paths(start)
