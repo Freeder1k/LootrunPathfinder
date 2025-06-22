@@ -187,7 +187,7 @@ def astar(csgraph, source_index, target_indices, reverse_index,
 
 
 @cython.boundscheck(False)
-cdef short _astar_heuristic(const uint_t source_index, const int target_index,
+cdef short _astar_heuristic(const uint_t source_index, const uint_t target_index,
                             const int[:, :] rev_index) except -1:
     if source_index == target_index:
         return 0
