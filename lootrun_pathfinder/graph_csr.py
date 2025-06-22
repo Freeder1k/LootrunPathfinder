@@ -5,7 +5,7 @@ from tqdm import tqdm
 import lootrun_pathfinder.distances
 from lootrun_pathfinder import util, block_mask, config, algorithms
 from lootrun_pathfinder.cython_methods.build_graph import build_graph
-from lootrun_pathfinder.cython_methods.dijkstra import dijkstra
+from lootrun_pathfinder.cython_methods.shortest_path import bellman_ford, dijkstra
 from lootrun_pathfinder.point_3d import Point3D
 
 
@@ -43,15 +43,13 @@ class GraphCSR:
                         for p0, p1 in self.teleports.items()}
         self.graph, self.node_index, self.reverse_index = build_graph(self.air_mask, relative_tps)
 
-    def dijkstra(self, start: Point3D, limit=np.inf) -> tuple[np.ndarray, np.ndarray]:
+    def all_shortest_paths(self, start: Point3D) -> tuple[np.ndarray, np.ndarray]:
         """
         Run Dijkstra's algorithm on the graph starting from a given point.
         Parameters
         ----------
         start : Point3D
             The starting point for the pathfinding.
-        limit : int
-            The maximum distance to go.
         Returns
         -------
         tuple[np.ndarray, np.ndarray]
@@ -62,11 +60,11 @@ class GraphCSR:
             self.graph,
             source_index=start_idx,
             return_predecessors=True,
-            limit=limit
+            limit=10000
         )
         return distances, predecessors
 
-    def shortest_paths(self, start: Point3D, targets: list[Point3D], limit=np.inf) -> tuple[
+    def shortest_paths(self, start: Point3D, targets: list[Point3D]) -> tuple[
         dict[Point3D, int], dict[Point3D, list[Point3D]]]:
         """
         Run Dijkstra's algorithm on the graph starting from a given point to multiple targets.
@@ -76,8 +74,6 @@ class GraphCSR:
             The starting point for the pathfinding.
         targets : list[Point3D]
             A list of target points to find the shortest paths to.
-        limit : int
-            The maximum distance to go.
         Returns
         -------
         tuple[dict[Point3D, int], dict[Point3D, list[Point3D]]]
@@ -85,7 +81,7 @@ class GraphCSR:
         """
         start_idx = self.point_to_index(start)
 
-        distances, predecessors = self.dijkstra(start, limit)
+        distances, predecessors = self.all_shortest_paths(start)
 
         target_indices = [self.point_to_index(target) for target in targets]
 
@@ -112,7 +108,7 @@ class GraphCSR:
 
         return distances, paths
 
-    def pairwise_shortest_paths(self, points: list[Point3D], limit=np.inf) -> tuple[
+    def pairwise_shortest_paths(self, points: list[Point3D]) -> tuple[
         list[list[int]], dict[Point3D, dict[Point3D, list[Point3D]]]]:
         """
         Calculate the shortest paths between all pairs of points in a list.
@@ -120,8 +116,6 @@ class GraphCSR:
         ----------
         points : list[Point3D]
             A list of points to calculate the shortest paths between.
-        limit : int
-            The maximum distance to go.
         Returns
         -------
         tuple[list[list[int]], dict[Point3D, dict[Point3D, list[Point3D]]]
@@ -131,7 +125,7 @@ class GraphCSR:
         all_paths = {}
         for i in tqdm(range(len(points)), desc="Finding shortest paths"):
             start = points[i]
-            distances, paths = self.shortest_paths(start, points, limit)
+            distances, paths = self.shortest_paths(start, points)
             all_dists[start] = distances
             all_paths[start] = paths
 

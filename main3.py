@@ -48,7 +48,7 @@ def main():
     graph = GraphCSR(x_min, x_max, z_min, z_max, config.TELEPORTS)#, graph="data/graph.npz")
 
     util.log("Calculating distance matrix...")
-    dist_matrix, paths = graph.pairwise_shortest_paths(chests, 10000)
+    dist_matrix, paths = graph.pairwise_shortest_paths(chests)
 
     unknown_distances = [chests[i] for i in range(len(chests)) if dist_matrix[0][i] == config.UNKNOWN_PATH_COST]
     if len(unknown_distances) > 0:
