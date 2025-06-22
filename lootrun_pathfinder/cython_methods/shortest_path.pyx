@@ -13,6 +13,8 @@ from libcpp.queue cimport priority_queue
 from libc.stdio cimport printf
 from scipy.sparse._sputils import (safely_cast_index_arrays)
 
+from tqdm import tqdm
+
 np.import_array()
 
 
@@ -322,12 +324,12 @@ cdef int _astar(
     heap.push(dist_index_pair_t(0, source))
     active_nodes[source] = True
 
-    for curr_target_idx in range(target_count):
+    for curr_target_idx in tqdm(range(target_count), leave=False):
         curr_target = targets[curr_target_idx]
 
         if dist_matrix[curr_target] >= 0 and not active_nodes[curr_target]:
-            printf(b"Found target %d (%d) with distance %d\n",
-                   curr_target_idx, curr_target, dist_matrix[curr_target])
+            # printf(b"Found target %d (%d) with distance %d\n",
+            #        curr_target_idx, curr_target, dist_matrix[curr_target])
             continue
 
         _astar_recalculate_heap(heap, curr_target, rev_index,
@@ -349,8 +351,8 @@ cdef int _astar(
                              active_nodes, limit)
 
             if v.second == curr_target:
-                printf(b"Found target %d (%d) with distance %d\n",
-                       curr_target_idx, curr_target, dist_matrix[curr_target])
+                # printf(b"Found target %d (%d) with distance %d\n",
+                #        curr_target_idx, curr_target, dist_matrix[curr_target])
                 break
 
 
@@ -364,7 +366,7 @@ cdef int _astar(
             if no_active:
                 return 0
             # Otherwise we skip to the next target
-            printf(b"Skipped target %d (%d)\n", curr_target_idx, curr_target)
+            # printf(b"Skipped target %d (%d)\n", curr_target_idx, curr_target)
             continue
 
     return 0

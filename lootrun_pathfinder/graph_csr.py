@@ -171,7 +171,6 @@ class GraphCSR:
         all_dists = {}
         all_paths = {}
         for i in tqdm(range(len(points)), desc="Finding shortest paths"):
-            print()
             start = points[i]
             distances, paths = self.shortest_paths(start, points)
             all_dists[start] = distances
