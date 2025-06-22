@@ -5,7 +5,7 @@ from tqdm import tqdm
 import lootrun_pathfinder.distances
 from lootrun_pathfinder import util, block_mask, config, algorithms
 from lootrun_pathfinder.cython_methods.build_graph import build_graph
-from lootrun_pathfinder.cython_methods.shortest_path import bellman_ford, dijkstra, astar
+from lootrun_pathfinder.cython_methods.shortest_path import dijkstra, astar
 from lootrun_pathfinder.point_3d import Point3D
 
 

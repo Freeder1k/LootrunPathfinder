@@ -232,7 +232,6 @@ cdef int _astar_scan_heap(dijkstra_queue_t &heap,
         uint_t j
         uint_t j_current
         short next_val
-        short h
 
     # v is a dist_index_pair_t popped from the queue
     # v.first: the distance of the vertex
@@ -245,13 +244,15 @@ cdef int _astar_scan_heap(dijkstra_queue_t &heap,
         if 0 <= dist_matrix[j_current] <= next_val:
             continue
         dist_matrix[j_current] = next_val
-        active_nodes[j_current] = True
-        # The same vertex may be pushed multiple times to the queue, but
-        # anything with suboptimal distance is ignored when poped
-        h =  _astar_heuristic(j_current, target_index, rev_index)
-        heap.push(dist_index_pair_t(-(next_val + h), j_current))
         if return_pred:
             pred[j_current] = v.second
+        active_nodes[j_current] = True
+        # The same vertex may be pushed multiple times to the queue, but
+        # anything with suboptimal distance is ignored when popped
+        next_val += _astar_heuristic(j_current, target_index, rev_index)
+        if next_val > limit:
+            continue # Don't bother pushing to heap if the goal is too far
+        heap.push(dist_index_pair_t(-next_val, j_current))
 
     return 0
 
@@ -264,7 +265,8 @@ cdef int _astar_recalculate_heap(dijkstra_queue_t &heap,
                          const uint_t[:] csr_indices,
                          const uint_t[:] csr_indptr,
                          short[:] dist_matrix,
-                         uint8_t[:] active_nodes) except -1:
+                         uint8_t[:] active_nodes,
+                         int limit) except -1:
     cdef:
         uint_t i
         short next_val
@@ -279,8 +281,9 @@ cdef int _astar_recalculate_heap(dijkstra_queue_t &heap,
         if not active_nodes[i]:
             continue
         next_val = dist_matrix[i] + _astar_heuristic(i, target_index, rev_index)
+        if next_val > limit:
+            continue # Don't bother pushing to heap if the goal is too far
         heap.push(dist_index_pair_t(-next_val, i))
-
 
 
 @cython.boundscheck(False)
@@ -298,8 +301,10 @@ cdef int _astar(
         uint_t N = dist_matrix.shape[0]
         bint return_pred = (pred.shape[0] > 0)
         uint_t target_count = targets.shape[0]
-        uint_t curr_target = targets[0]
-        uint_t curr_target_idx = 0
+        uint_t curr_target
+        uint_t curr_target_idx
+        uint_t i
+        bint no_active
 
         # pairs of {-distance, vertex index} will be pushed
         # to treat it as a min-heap instead of max-heap
@@ -317,38 +322,49 @@ cdef int _astar(
     heap.push(dist_index_pair_t(0, source))
     active_nodes[source] = True
 
-    while heap.size():
-        v = heap.top()
-        heap.pop()
-        # If v is not active anymore, a shorter distance to it was already found
-        if not active_nodes[v.second]:
+    for curr_target_idx in range(target_count):
+        curr_target = targets[curr_target_idx]
+
+        if dist_matrix[curr_target] >= 0 and not active_nodes[curr_target]:
+            printf(b"Found target %d (%d) with distance %d\n",
+                   curr_target_idx, curr_target, dist_matrix[curr_target])
             continue
-        active_nodes[v.second] = False
-        if v.second == curr_target or -v.first > limit:
+
+        _astar_recalculate_heap(heap, curr_target, rev_index,
+                                csr_weights, csr_indices, csr_indptr,
+                                dist_matrix, active_nodes,
+                                limit)
+
+        while heap.size():
+            v = heap.top()
+            heap.pop()
+            # If v is not active anymore, a shorter distance to it was already found
+            if not active_nodes[v.second]:
+                continue
+            active_nodes[v.second] = False
+
+            _astar_scan_heap(heap, v, curr_target, rev_index,
+                             csr_weights, csr_indices, csr_indptr,
+                             dist_matrix, pred, return_pred,
+                             active_nodes, limit)
+
             if v.second == curr_target:
                 printf(b"Found target %d (%d) with distance %d\n",
                        curr_target_idx, curr_target, dist_matrix[curr_target])
-            else:
-                printf(b"Skipped target %d (%d)\n", curr_target_idx, curr_target)
+                break
 
-            while True:
-                curr_target_idx += 1
-                if curr_target_idx >= target_count:
-                    return 0
-                curr_target = targets[curr_target_idx]
-                if dist_matrix[curr_target] < 0 or active_nodes[curr_target]:
+
+        if heap.size() == 0:
+            # If there are no active nodes left, we can stop
+            no_active = True
+            for i in range(N):
+                if active_nodes[i] != 0:
+                    no_active = False
                     break
-                printf(b"Found target %d (%d) with distance %d\n",
-                       curr_target_idx, curr_target, dist_matrix[curr_target])
-
-            # Recalculate the heap for the new target
-            _astar_recalculate_heap(heap, curr_target, rev_index,
-                                    csr_weights, csr_indices, csr_indptr,
-                                    dist_matrix, active_nodes)
-
-        _astar_scan_heap(heap, v, curr_target, rev_index,
-                         csr_weights, csr_indices, csr_indptr,
-                         dist_matrix, pred, return_pred,
-                         active_nodes, limit)
+            if no_active:
+                return 0
+            # Otherwise we skip to the next target
+            printf(b"Skipped target %d (%d)\n", curr_target_idx, curr_target)
+            continue
 
     return 0
