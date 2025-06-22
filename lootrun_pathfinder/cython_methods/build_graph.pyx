@@ -61,8 +61,8 @@ cdef resolve_teleports(cnp.int32_t[:,:,:] index, cnp.int32_t N, dict teleports):
     teleport_list = np.full(N, -1, dtype=np.int32)
 
     for p0, p1 in teleports.items():
-        x0, y0, z0 = p0.x - 416, p0.y, p0.z + 1200
-        x1, y1, z1 = p1.x - 416, p1.y, p1.z + 1200
+        x0, y0, z0 = p0.x, p0.y, p0.z
+        x1, y1, z1 = p1.x, p1.y, p1.z
         if not (0 <= x0 < index.shape[0] and 0 <= y0 < index.shape[1] and 0 <= z0 < index.shape[2]
                 and 0 <= x1 < index.shape[0] and 0 <= y1 < index.shape[1] and 0 <= z1 < index.shape[2]):
             continue

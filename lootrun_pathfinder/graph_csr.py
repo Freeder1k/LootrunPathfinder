@@ -5,6 +5,7 @@ from tqdm import tqdm
 import lootrun_pathfinder.distances
 from lootrun_pathfinder import util, block_mask, config, algorithms
 from lootrun_pathfinder.cython_methods.build_graph import build_graph
+from lootrun_pathfinder.cython_methods.dijkstra import dijkstra
 from lootrun_pathfinder.point_3d import Point3D
 
 
@@ -37,7 +38,10 @@ class GraphCSR:
         self.N = len(np.argwhere(self.air_mask))
 
         self.node_index = None
-        self.graph, self.node_index, self.reverse_index = build_graph(self.air_mask, self.teleports)
+        relative_tps = {Point3D(p0.x - self.x_min, p0.y, p0.z - self.z_min):
+                            Point3D(p1.x - self.x_min, p1.y, p1.z - self.z_min)
+                        for p0, p1 in self.teleports.items()}
+        self.graph, self.node_index, self.reverse_index = build_graph(self.air_mask, relative_tps)
 
     def dijkstra(self, start: Point3D, limit=np.inf) -> tuple[np.ndarray, np.ndarray]:
         """
@@ -54,14 +58,13 @@ class GraphCSR:
             A tuple containing the distances from the start point to all other points and the predecessor indices.
         """
         start_idx = self.point_to_index(start)
-        distances, predecessors = csgraph.dijkstra(
+        distances, predecessors = dijkstra(
             self.graph,
-            directed=True,
-            indices=[start_idx],
+            source_index=start_idx,
             return_predecessors=True,
             limit=limit
         )
-        return distances[0], predecessors[0]
+        return distances, predecessors
 
     def shortest_paths(self, start: Point3D, targets: list[Point3D], limit=np.inf) -> tuple[
         dict[Point3D, int], dict[Point3D, list[Point3D]]]:
@@ -94,7 +97,7 @@ class GraphCSR:
         paths = {}
         # convert predecessors to point3D paths
         for i, idx in enumerate(target_indices):
-            if predecessors[idx] == -9999:
+            if predecessors[idx] == 0:
                 paths[targets[i]] = []
                 continue
 
