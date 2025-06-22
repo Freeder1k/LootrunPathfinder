@@ -323,15 +323,20 @@ cdef int _astar(
         if not active_nodes[v.second]:
             continue
         active_nodes[v.second] = False
-        if v.second == curr_target:
-            while True:
+        if v.second == curr_target or -v.first > limit:
+            if v.second == curr_target:
                 print(f"Found target {curr_target_idx} ({curr_target}) with distance {dist_matrix[curr_target]}")
+            else:
+                print(f"Skipped target {curr_target_idx} ({curr_target})")
+            while True:
                 curr_target_idx += 1
                 if curr_target_idx >= target_count:
-                    curr_target = source
+                    return 0
                 curr_target = targets[curr_target_idx]
                 if dist_matrix[curr_target] < 0 or active_nodes[curr_target]:
                     break
+                print(f"Found target {curr_target_idx} ({curr_target}) with distance {dist_matrix[curr_target]}")
+
             # Recalculate the heap for the new target
             _astar_recalculate_heap(heap, curr_target, rev_index,
                                     csr_weights, csr_indices, csr_indptr,
