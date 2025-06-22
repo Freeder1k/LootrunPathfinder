@@ -5,7 +5,7 @@ from tqdm import tqdm
 import lootrun_pathfinder.distances
 from lootrun_pathfinder import util, block_mask, config, algorithms
 from lootrun_pathfinder.cython_methods.build_graph import build_graph
-from lootrun_pathfinder.cython_methods.shortest_path import bellman_ford, dijkstra
+from lootrun_pathfinder.cython_methods.shortest_path import bellman_ford, dijkstra, astar
 from lootrun_pathfinder.point_3d import Point3D
 
 
@@ -60,9 +60,48 @@ class GraphCSR:
             self.graph,
             source_index=start_idx,
             return_predecessors=True,
-            limit=10000
+            limit=1000000
         )
         return distances, predecessors
+
+    def shortest_path(self, start: Point3D, target: Point3D) -> tuple[int, list[Point3D]]:
+        """
+        Run the A* algorithm on the graph starting from a given point to a single target.
+        Parameters
+        ----------
+        start : Point3D
+            The starting point for the pathfinding.
+        target : Point3D
+            The target point to find the shortest path to.
+        Returns
+        -------
+        tuple[int, list[Point3D]]
+            A tuple containing the distance from the start point to the target and the path as a list of Point3D.
+        """
+        start_idx = self.point_to_index(start)
+        target_idx = self.point_to_index(target)
+
+        distances, predecessors = astar(
+            self.graph,
+            source_index=start_idx,
+            target_indices=[target_idx],
+            reverse_index=self.reverse_index,
+            return_predecessors=True,
+        )
+
+        # convert predecessors to a point3D path
+        if predecessors[target_idx] == 0:
+            return -1, []
+
+        path = []
+        current_idx = target_idx
+        while current_idx != start_idx:
+            path.append(self.index_to_point(current_idx))
+            current_idx = predecessors[current_idx]
+        path.append(start)
+        path.reverse()
+
+        return distances[target_idx], path
 
     def shortest_paths(self, start: Point3D, targets: list[Point3D]) -> tuple[
         dict[Point3D, int], dict[Point3D, list[Point3D]]]:
@@ -80,13 +119,21 @@ class GraphCSR:
             A tuple containing a dictionary of distances from the start point to each target and a dictionary of paths from the start point to each target.
         """
         start_idx = self.point_to_index(start)
-
-        distances, predecessors = self.all_shortest_paths(start)
-
         target_indices = [self.point_to_index(target) for target in targets]
 
+        distances, predecessors = astar(
+            self.graph,
+            source_index=start_idx,
+            target_indices=target_indices,
+            reverse_index=self.reverse_index,
+            return_predecessors=True,
+            limit=50000
+        )
+
+        # distances, predecessors = self.all_shortest_paths(start)
+
         distances = distances[target_indices]
-        distances = np.where(distances == np.inf, config.UNKNOWN_PATH_COST, distances)
+        distances = np.where(distances == -1, config.UNKNOWN_PATH_COST, distances)
 
         distances = {targets[i]: int(distances[i]) for i in range(len(targets))}
 
@@ -123,9 +170,23 @@ class GraphCSR:
         """
         all_dists = {}
         all_paths = {}
-        for i in tqdm(range(len(points)), desc="Finding shortest paths"):
+        progress_bar = tqdm(
+            total=len(points)**2,
+            desc="Finding shortest paths",
+            unit="paths"
+        )
+        for i in range(len(points)):
             start = points[i]
             distances, paths = self.shortest_paths(start, points)
+            progress_bar.update(len(points))
+            # distances = []
+            # paths = {}
+            # for j in range(len(points)):
+            #     target = points[j]
+            #     dist, path = self.shortest_path(start, target)
+            #     distances.append(dist)
+            #     paths[target] = path
+            #     progress_bar.update(1)
             all_dists[start] = distances
             all_paths[start] = paths
 
