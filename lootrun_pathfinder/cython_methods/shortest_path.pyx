@@ -208,9 +208,9 @@ cdef short _astar_heuristic(const uint_t source_index, const uint_t target_index
     dz = abs(z0 - z1)
 
     if dy < 0:
-        dy = -dy * 20
+        dy = -dy * 10
     else:
-        dy = dy * 40
+        dy = dy * 20
 
     if dx < dz:
         return dy + dx * 14 + (dz - dx) * 10
