@@ -170,23 +170,10 @@ class GraphCSR:
         """
         all_dists = {}
         all_paths = {}
-        progress_bar = tqdm(
-            total=len(points)**2,
-            desc="Finding shortest paths",
-            unit="paths"
-        )
-        for i in range(len(points)):
+        for i in tqdm(range(len(points)), desc="Finding shortest paths"):
+            print()
             start = points[i]
             distances, paths = self.shortest_paths(start, points)
-            progress_bar.update(len(points))
-            # distances = []
-            # paths = {}
-            # for j in range(len(points)):
-            #     target = points[j]
-            #     dist, path = self.shortest_path(start, target)
-            #     distances.append(dist)
-            #     paths[target] = path
-            #     progress_bar.update(1)
             all_dists[start] = distances
             all_paths[start] = paths
 

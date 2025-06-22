@@ -10,6 +10,7 @@ import numpy as np
 cimport numpy as np
 from libcpp.pair cimport pair
 from libcpp.queue cimport priority_queue
+from libc.stdio cimport printf
 from scipy.sparse._sputils import (safely_cast_index_arrays)
 
 np.import_array()
@@ -325,9 +326,11 @@ cdef int _astar(
         active_nodes[v.second] = False
         if v.second == curr_target or -v.first > limit:
             if v.second == curr_target:
-                print(f"Found target {curr_target_idx} ({curr_target}) with distance {dist_matrix[curr_target]}")
+                printf(b"Found target %d (%d) with distance %d\n",
+                       curr_target_idx, curr_target, dist_matrix[curr_target])
             else:
-                print(f"Skipped target {curr_target_idx} ({curr_target})")
+                printf(b"Skipped target %d (%d)\n", curr_target_idx, curr_target)
+
             while True:
                 curr_target_idx += 1
                 if curr_target_idx >= target_count:
@@ -335,7 +338,8 @@ cdef int _astar(
                 curr_target = targets[curr_target_idx]
                 if dist_matrix[curr_target] < 0 or active_nodes[curr_target]:
                     break
-                print(f"Found target {curr_target_idx} ({curr_target}) with distance {dist_matrix[curr_target]}")
+                printf(b"Found target %d (%d) with distance %d\n",
+                       curr_target_idx, curr_target, dist_matrix[curr_target])
 
             # Recalculate the heap for the new target
             _astar_recalculate_heap(heap, curr_target, rev_index,
@@ -348,75 +352,3 @@ cdef int _astar(
                          active_nodes, limit)
 
     return 0
-
-
-def bellman_ford(csgraph, source_index=None,
-             return_predecessors=False):
-    if np.any(csgraph.data < 0):
-        raise ValueError("Negative weights not supported by this implementation of Bellman-Ford.")
-
-    N = csgraph.shape[0]
-
-    #------------------------------
-    # initialize dist_matrix for output
-    dist_matrix = np.full(N, -1, dtype=np.int16)
-    dist_matrix[source_index] = 0
-
-    #------------------------------
-    # initialize predecessors for output
-    if return_predecessors:
-        predecessor_matrix = np.full(N, 0, dtype=np.uint32)
-    else:
-        predecessor_matrix = np.empty(0, dtype=np.uint32)
-
-    csr_data = csgraph.data
-    csr_indices, csr_indptr = safely_cast_index_arrays(csgraph, np.uint32, msg="csgraph")
-
-    _bellman_ford(source_index,
-              csr_data, csr_indices, csr_indptr,
-              dist_matrix, predecessor_matrix)
-
-    if return_predecessors:
-        return dist_matrix, predecessor_matrix
-    else:
-        return dist_matrix
-
-
-@cython.boundscheck(False)
-cdef int _bellman_ford(
-            const int source_index,
-            const uint8_t[:] csr_weights,
-            const uint_t[:] csr_indices,
-            const uint_t[:] csr_indptr,
-            short[:] dist_matrix,
-            uint_t[:] pred) except -1:
-
-    cdef:
-        uint_t N = dist_matrix.shape[0]
-        bint return_pred = (pred.shape[0] > 0)
-        bint updated
-        short du, dv
-        uint_t u, i, v, c
-        uint8_t w
-
-    for c in range(N - 1):
-        updated = False
-        for u in range(N):
-            du = dist_matrix[u]
-            if du == -1:
-                continue
-            for i in range(csr_indptr[u], csr_indptr[u+1]):
-                v = csr_indices[i]
-                w = csr_weights[i]
-                dv = dist_matrix[v]
-                if du + w < dv or dv == -1:
-                    dist_matrix[v] = du + w
-                    if return_pred:
-                        pred[v] = u
-                    updated = True
-        if not updated:
-            print(c)
-            break  # early stopping if no update
-
-    return 0
-
