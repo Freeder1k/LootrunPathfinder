@@ -28,7 +28,7 @@ def main():
     util.log("Initializing block manager...")
     block_manager.lock = Lock()
 
-    chests = [chest for chest in chests if block_manager.is_passable(chest)][20:25]
+    chests = [chest for chest in chests if block_manager.is_passable(chest)]
     print(len(chests))
     # print min and max x and z coordinates of chests
     util.log("Chest coordinates:")
