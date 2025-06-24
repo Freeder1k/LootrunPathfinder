@@ -51,9 +51,14 @@ def main():
     util.log("Calculating distance matrix...")
     dist_matrix, paths = graph.pairwise_shortest_paths(chests)
 
-    unknown_distances = [chests[i] for i in range(len(chests)) if dist_matrix[0][i] == config.UNKNOWN_PATH_COST]
+    unknown_distances = [i for i in range(len(chests)) if dist_matrix[0][i] == 16960]
     if len(unknown_distances) > 0:
-        util.log("Couldn't calculate distances to chests:", unknown_distances)
+        util.log("Couldn't calculate distances to chests:", [chests[i] for i in unknown_distances])
+        # Remove them from the list of chests and the distance matrix
+        chests = [chests[i] for i in range(len(chests)) if i not in unknown_distances]
+        dist_matrix = [[dist_matrix[i][j]
+                        for j in range(len(chests)) if j not in unknown_distances]
+                       for i in range(len(chests)) if i not in unknown_distances]
 
     # if config.SOLVE_TSP_EXTERNALLY:
     #     sol_file = input("Input solution file: ")
