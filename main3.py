@@ -67,7 +67,6 @@ def main():
     #     permutation = tsp.solve_tsp(np.array(dist_matrix))
     permutation = tsp_ortools.solve_tsp(dist_matrix)
     permutation = [chests[i] for i in permutation]
-    print("Permutation:", permutation)
 
     util.log("Calculating lootrun path...")
     point_data, total_dist = pathing.calculate_path2(chests, permutation, paths)

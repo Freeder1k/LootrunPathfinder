@@ -138,9 +138,9 @@ def calculate_path2(chests: list[Point3D], permutation: list[Point3D], all_paths
     total_dist = 0
 
     res = []
-    for i in range(len(chests)):
+    for i in range(len(permutation) - 1):
         p1 = permutation[i]
-        p2 = permutation[(i + 1) % len(chests)]
+        p2 = permutation[(i + 1)]
 
         path = all_paths[p1][p2]
 
