@@ -40,7 +40,7 @@ def draw_path(lootrun_file: str):
     cmap = LinearSegmentedColormap.from_list('rg', [PATH_COLOR_LOW, PATH_COLOR_HIGH], N=diff)
     colors = [tuple((int(c[2] * 255), int(c[1] * 255), int(c[0] * 255))) for c in [cmap(i / diff) for i in range(diff)]]
 
-    im = cv2.imread('../data/main-map.png')
+    im = cv2.imread('data/main-map.png')
 
     c_count = len(points)
 

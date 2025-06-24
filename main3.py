@@ -12,6 +12,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lootrun_pathfinder import distances, pathing, util, tsp, config, block_manager
 from lootrun_pathfinder.point_3d import Point3D
 from scripts import path_map
+from lootrun_pathfinder import tsp_ortools
 
 
 def main():
@@ -27,7 +28,7 @@ def main():
     util.log("Initializing block manager...")
     block_manager.lock = Lock()
 
-    chests = [chest for chest in chests if block_manager.is_passable(chest)]
+    chests = [chest for chest in chests if block_manager.is_passable(chest)][20:25]
     print(len(chests))
     # print min and max x and z coordinates of chests
     util.log("Chest coordinates:")
@@ -54,17 +55,19 @@ def main():
     if len(unknown_distances) > 0:
         util.log("Couldn't calculate distances to chests:", unknown_distances)
 
-    if config.SOLVE_TSP_EXTERNALLY:
-        sol_file = input("Input solution file: ")
-        permutation = tsp.read_sol(sol_file, dist_matrix)
-    else:
-        permutation = tsp.solve_tsp(np.array(dist_matrix))
-
+    # if config.SOLVE_TSP_EXTERNALLY:
+    #     sol_file = input("Input solution file: ")
+    #     permutation = tsp.read_sol(sol_file, dist_matrix)
+    # else:
+    #     permutation = tsp.solve_tsp(np.array(dist_matrix))
+    permutation = tsp_ortools.solve_tsp(dist_matrix)
+    permutation = [chests[i] for i in permutation]
+    print("Permutation:", permutation)
 
     util.log("Calculating lootrun path...")
     point_data, total_dist = pathing.calculate_path2(chests, permutation, paths)
 
-    lootrun_file = f"../lootrun_d{total_dist}.json"
+    lootrun_file = f"lootrun_d{total_dist}.json"
 
     util.log("Saving lootrun file...")
     points_json = [{k: v + 0.5 for k, v in point_data[i].to_json().items()} for i in

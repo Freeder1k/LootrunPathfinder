@@ -148,9 +148,13 @@ def calculate_path2(chests: list[Point3D], permutation: list[Point3D], all_paths
             p_len = math.hypot(*[p2[i] - p1[i] for i in range(len(p1))]) * 10
             path = _split(p1, p2, int(p_len // 200))
             util.dlog("using split for", i, ":", p_len / 10)
+        else:
+            p_len = len(path) * 10
+
+        res.append((path, p_len))
 
     for p in res:
-        (path, p_len) = p.get()
+        (path, p_len) = p
         point_data += path
         total_dist += p_len
 
