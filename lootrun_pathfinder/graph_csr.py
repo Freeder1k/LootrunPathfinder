@@ -133,7 +133,6 @@ class GraphCSR:
         # distances, predecessors = self.all_shortest_paths(start)
 
         distances = distances[target_indices]
-        distances = np.where(distances == -1, config.UNKNOWN_PATH_COST, distances)
 
         distances = {targets[i]: int(distances[i]) for i in range(len(targets))}
 
