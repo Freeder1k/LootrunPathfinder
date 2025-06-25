@@ -1,5 +1,7 @@
 import json
 from multiprocessing import Pool
+
+import numpy as np
 from ortools.constraint_solver import pywrapcp
 from ortools.constraint_solver import routing_enums_pb2
 
@@ -70,8 +72,18 @@ def solve_tsp_concorde(distance_matrix):
     util.log("Running Concorde TSP solver")
     fname = 'lootrun_sym.tsp'
     solver = TSPSolver.from_tspfile(fname)
-    solution = solver.solve()
-    print(solution)
+    solution = solver.solve(verbose=False)
+    permutation = solution.tour
+    permutation = permutation[0::2]
+    permutation = np.append(permutation, 0)
+
+    # reverse the permutation if needed
+    n = len(permutation)
+    len1 = sum([distance_matrix[permutation[i]][permutation[i + 1]] for i in range(n - 1)])
+    len2 = sum([distance_matrix[permutation[i]][permutation[i - 1]] for i in range(1, n)])
+    if len2 < len1:
+        permutation = permutation[::-1]
+    return permutation
 
 
 def solve_tsp(distance_matrix):
