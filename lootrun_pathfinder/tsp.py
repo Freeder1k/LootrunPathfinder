@@ -4,7 +4,7 @@ from ortools.constraint_solver import pywrapcp
 from ortools.constraint_solver import routing_enums_pb2
 
 from lootrun_pathfinder import util
-from config import USE_CONCORDE
+from lootrun_pathfinder.config import USE_CONCORDE
 
 
 def _get_solution_ortools(manager, routing, solution):
