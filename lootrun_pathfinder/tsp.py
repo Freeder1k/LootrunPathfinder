@@ -3,7 +3,7 @@ from multiprocessing import Pool
 from ortools.constraint_solver import pywrapcp
 from ortools.constraint_solver import routing_enums_pb2
 
-from lootrun_pathfinder import util
+from lootrun_pathfinder import util, distances
 from lootrun_pathfinder.config import USE_CONCORDE
 
 
@@ -66,7 +66,12 @@ def solve_tsp_ortools(distance_matrix):
 
 
 def solve_tsp_concorde(distance_matrix):
-    raise NotImplementedError("Not implemented yet.")
+    from concorde.tsp import TSPSolver
+    util.log("Running Concorde TSP solver")
+    fname = 'lootrun_sym.tsp'
+    solver = TSPSolver.from_tspfile(fname)
+    solution = solver.solve()
+    print(solution)
 
 
 def solve_tsp(distance_matrix):

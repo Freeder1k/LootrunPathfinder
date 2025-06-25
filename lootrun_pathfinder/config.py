@@ -26,7 +26,7 @@ PATHFINDING_BAD_HEIGHT_COST = 100
 PATHFINDING_UP_COST = 20  # horizontal costs are 10 for reference
 
 # other config
-USE_CONCORDE: Final = False  # note: if false, ortools is used, which returns a heuristic approximation and not the optimal solution
+USE_CONCORDE: Final = True  # note: if false, ortools is used, which returns a heuristic approximation and not the optimal solution
 LOOTRUN_PATH_TIMEOUT: Final = 360
 MULTITHREAD_CHUNKLOADING: Final = True
 UNKNOWN_PATH_COST = 10000000

@@ -91,13 +91,37 @@ def main():
     util.log("Total distance: ", total_dist / 10)
 
 
+def tsp_test():
+    tsp_file = 'lootrun_asym.tsp'
+    with open(tsp_file, 'r') as f:
+        lines = f.readlines()
+
+    matrix_lines = lines[7:]  # Start from line 8 (index 7)
+    dist_matrix = []
+    for line in matrix_lines:
+        line = line.strip()
+        if line == "EOF" or not line:
+            break
+        row = list(map(float, line.split()))
+        dist_matrix.append(row)
+
+
+    unknown_distances = [i for i in range(len(dist_matrix)) if dist_matrix[0][i] >= config.UNKNOWN_PATH_COST]
+    dist_matrix = [[int(dist_matrix[i][j])
+                    for j in range(len(dist_matrix)) if j not in unknown_distances]
+                   for i in range(len(dist_matrix)) if i not in unknown_distances]
+
+    dist_matrix = np.array(dist_matrix, dtype=np.int_)
+
+    tsp.solve_tsp(dist_matrix)
+
 if __name__ == "__main__":
     try:
         from multiprocessing import set_start_method
 
         set_start_method("spawn")
 
-        main()
+        tsp_test()
     except KeyboardInterrupt:
         print("Shutdown requested...exiting")
         # TODO stop all processes safely
