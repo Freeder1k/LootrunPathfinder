@@ -11,6 +11,7 @@ cimport numpy as np
 from libcpp.pair cimport pair
 from libcpp.queue cimport priority_queue
 from libc.stdio cimport printf
+from scipy.sparse._sputils import safely_cast_index_arrays
 
 from tqdm import tqdm
 
