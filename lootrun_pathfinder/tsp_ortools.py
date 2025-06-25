@@ -5,7 +5,6 @@ from ortools.constraint_solver import pywrapcp
 def get_solution(manager, routing, solution):
     """Prints solution on console."""
     permutation = []
-    print(f"Objective: {solution.ObjectiveValue()} blocks")
     index = routing.Start(0)
     plan_output = "Route:\n"
     route_distance = 0
@@ -17,7 +16,7 @@ def get_solution(manager, routing, solution):
         route_distance += routing.GetArcCostForVehicle(previous_index, index, 0)
     plan_output += f" {manager.IndexToNode(index)}\n"
     permutation.append(manager.IndexToNode(index))
-    plan_output += f"Route distance: {route_distance} blocks\n"
+    plan_output += f"Route distance: {route_distance / 10} blocks\n"
     print(plan_output)
     return permutation
 
@@ -46,8 +45,10 @@ def solve_tsp(distance_matrix):
     # Setting first solution heuristic.
     search_parameters = pywrapcp.DefaultRoutingSearchParameters()
     search_parameters.first_solution_strategy = (
-        routing_enums_pb2.FirstSolutionStrategy.PATH_CHEAPEST_ARC
+        routing_enums_pb2.FirstSolutionStrategy.AUTOMATIC
     )
+    search_parameters.local_search_metaheuristic = routing_enums_pb2.LocalSearchMetaheuristic.GUIDED_LOCAL_SEARCH
+    search_parameters.time_limit.seconds = 10
 
     # Solve the problem.
     solution = routing.SolveWithParameters(search_parameters)
