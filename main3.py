@@ -12,7 +12,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lootrun_pathfinder import distances, pathing, util, tsp, config, block_manager
 from lootrun_pathfinder.point_3d import Point3D
 from scripts import path_map
-from lootrun_pathfinder import tsp_ortools
+from lootrun_pathfinder.tsp import solve_tsp
 
 
 def main():
@@ -60,7 +60,7 @@ def main():
     util.log("Writing distance matrix to tsp files.")
     distances.save_as_tsp(dist_matrix)
 
-    permutation = tsp_ortools.solve_tsp(dist_matrix)
+    permutation = solve_tsp(dist_matrix)
     permutation = [chests[i] for i in permutation]
 
     util.log("Calculating lootrun path...")
