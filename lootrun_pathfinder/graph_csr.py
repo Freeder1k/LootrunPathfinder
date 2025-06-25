@@ -146,7 +146,7 @@ class GraphCSR:
         dist_matrix = np.array(all_dists)
         dist_matrix[dist_matrix == -1] = config.UNKNOWN_PATH_COST
         # Ensure reachable chests have at least some approximate distance
-        dist_matrix = csgraph.floyd_warshall(dist_matrix)
+        dist_matrix = csgraph.floyd_warshall(dist_matrix).astype(np.int_)
 
         return dist_matrix, all_paths
 
