@@ -1,4 +1,5 @@
 import numpy as np
+import numpy.typing as npt
 from scipy.sparse import csgraph
 from tqdm import tqdm
 
@@ -32,91 +33,61 @@ class GraphCSR:
         self.z_min = (self.z_min >> 4) << 4
         self.z_max = ((self.z_max + 15) >> 4) << 4
 
+        self.origin = Point3D(self.x_min, 0, self.z_max)
+
         util.log("Building block mask...")
         self.air_mask = block_mask.build_block_mask(self.x_min, self.x_max, self.z_min, self.z_max)
 
         self.N = len(np.argwhere(self.air_mask))
 
         self.node_index = None
-        relative_tps = {Point3D(p0.x - self.x_min, p0.y, p0.z - self.z_min):
-                            Point3D(p1.x - self.x_min, p1.y, p1.z - self.z_min)
+        relative_tps = {Point3D(p0.x, p0.y, p0.z) - self.origin:
+                            Point3D(p1.x, p1.y, p1.z) - self.origin
                         for p0, p1 in self.teleports.items()}
         self.graph, self.node_index, self.reverse_index = build_graph(self.air_mask, relative_tps)
 
-    def all_shortest_paths(self, start: Point3D) -> tuple[np.ndarray, np.ndarray]:
+    def shortest_path(
+            self, start: Point3D, target: Point3D, limit: int = 10000
+    ) -> tuple[int, list[Point3D]]:
         """
-        Run Dijkstra's algorithm on the graph starting from a given point.
-        Parameters
-        ----------
-        start : Point3D
-            The starting point for the pathfinding.
-        Returns
-        -------
-        tuple[np.ndarray, np.ndarray]
-            A tuple containing the distances from the start point to all other points and the predecessor indices.
-        """
-        start_idx = self.point_to_index(start)
-        distances, predecessors = dijkstra(
-            self.graph,
-            source_index=start_idx,
-            return_predecessors=True,
-            limit=1000000
-        )
-        return distances, predecessors
-
-    def shortest_path(self, start: Point3D, target: Point3D) -> tuple[int, list[Point3D]]:
-        """
-        Run the A* algorithm on the graph starting from a given point to a single target.
+        Find the shortest distance from a given point to a target.
         Parameters
         ----------
         start : Point3D
             The starting point for the pathfinding.
         target : Point3D
-            The target point to find the shortest path to.
+            A target point to find the shortest path to.
+        limit : int
+            The maximum distance to search.
         Returns
         -------
         tuple[int, list[Point3D]]
-            A tuple containing the distance from the start point to the target and the path as a list of Point3D.
+            A tuple containing the distance from the start point to the target and the path from
+             the start point to the target. If the target is not reachable in the limit,
+              the distance is -1 and the path is an empty list.
         """
-        start_idx = self.point_to_index(start)
-        target_idx = self.point_to_index(target)
+        dists, paths = self.shortest_paths(start, [target], limit)
+        return dists[0], paths[target]
 
-        distances, predecessors = astar(
-            self.graph,
-            source_index=start_idx,
-            target_indices=[target_idx],
-            reverse_index=self.reverse_index,
-            return_predecessors=True,
-        )
-
-        # convert predecessors to a point3D path
-        if predecessors[target_idx] == 0:
-            return -1, []
-
-        path = []
-        current_idx = target_idx
-        while current_idx != start_idx:
-            path.append(self.index_to_point(current_idx))
-            current_idx = predecessors[current_idx]
-        path.append(start)
-        path.reverse()
-
-        return distances[target_idx], path
-
-    def shortest_paths(self, start: Point3D, targets: list[Point3D]) -> tuple[
-        dict[Point3D, int], dict[Point3D, list[Point3D]]]:
+    def shortest_paths(
+            self, start: Point3D, targets: list[Point3D], limit: int = 10000
+    ) -> tuple[npt.NDArray[np.int_], dict[Point3D, list[Point3D]]]:
         """
-        Run Dijkstra's algorithm on the graph starting from a given point to multiple targets.
+        Find the shortest distances from a given point to multiple targets.
         Parameters
         ----------
         start : Point3D
             The starting point for the pathfinding.
         targets : list[Point3D]
             A list of target points to find the shortest paths to.
+        limit : int
+            The maximum distance to search.
         Returns
         -------
-        tuple[dict[Point3D, int], dict[Point3D, list[Point3D]]]
-            A tuple containing a dictionary of distances from the start point to each target and a dictionary of paths from the start point to each target.
+        tuple[npt.NDArray[np.int_], dict[Point3D, list[Point3D]]]
+            A tuple containing an array of distances from the start point to each target and a dictionary of paths from
+             the start point to each target. If a target is not reachable in the limit,
+              the distance is -1 and the path is an empty list.
         """
         start_idx = self.point_to_index(start)
         target_indices = [self.point_to_index(target) for target in targets]
@@ -127,14 +98,10 @@ class GraphCSR:
             target_indices=target_indices,
             reverse_index=self.reverse_index,
             return_predecessors=True,
-            limit=10000
+            limit=limit
         )
 
-        # distances, predecessors = self.all_shortest_paths(start)
-
-        distances = distances[target_indices]
-
-        distances = {targets[i]: int(distances[i]) for i in range(len(targets))}
+        distances = distances[target_indices].astype(np.int_)
 
         paths = {}
         # convert predecessors to point3D paths
@@ -154,8 +121,9 @@ class GraphCSR:
 
         return distances, paths
 
-    def pairwise_shortest_paths(self, points: list[Point3D]) -> tuple[
-        list[list[int]], dict[Point3D, dict[Point3D, list[Point3D]]]]:
+    def pairwise_shortest_paths(
+            self, points: list[Point3D]
+    ) -> tuple[npt.NDArray[np.int_], dict[Point3D, dict[Point3D, list[Point3D]]]]:
         """
         Calculate the shortest paths between all pairs of points in a list.
         Parameters
@@ -164,24 +132,21 @@ class GraphCSR:
             A list of points to calculate the shortest paths between.
         Returns
         -------
-        tuple[list[list[int]], dict[Point3D, dict[Point3D, list[Point3D]]]
-            A tuple containing a distance matrix and a dictionary of paths.
+        tuple[npt.NDArray[np.int_], dict[Point3D, dict[Point3D, list[Point3D]]]
+            A tuple containing a 2D distance matrix and a dictionary of paths.
         """
-        all_dists = {}
+        all_dists = []
         all_paths = {}
         for i in tqdm(range(len(points)), desc="Finding shortest paths"):
             start = points[i]
             distances, paths = self.shortest_paths(start, points)
-            all_dists[start] = distances
+            all_dists.append(distances)
             all_paths[start] = paths
 
-        dist_matrix = algorithms.floyd_warshall(
-            [[all_dists[p1][p2] if all_dists[p1][p2] >= 0 else config.UNKNOWN_PATH_COST
-              for p2 in points]
-             for p1 in points])
-
-        util.log("Writing distance matrix to tsp files.")
-        lootrun_pathfinder.distances.save_as_tsp(dist_matrix)
+        dist_matrix = np.array(all_dists)
+        dist_matrix[dist_matrix == -1] = config.UNKNOWN_PATH_COST
+        # Ensure reachable chests have at least some approximate distance
+        dist_matrix = csgraph.floyd_warshall(dist_matrix)
 
         return dist_matrix, all_paths
 
@@ -193,8 +158,9 @@ class GraphCSR:
         """
         Convert a Point3D to its corresponding index in the graph.
         """
-        x = point.x - self.x_min
-        z = point.z - self.z_min
+        point = point - self.origin
+        x = point.x
+        z = point.z
 
         idx = self.node_index[x, point.y, z]
         if idx == -1:
@@ -210,4 +176,4 @@ class GraphCSR:
 
         x, y, z = self.reverse_index[index]
 
-        return Point3D(x + self.x_min, y, z + self.z_min)
+        return Point3D(x, y, z) + self.origin

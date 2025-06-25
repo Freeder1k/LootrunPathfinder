@@ -47,15 +47,18 @@ def main():
 
     util.log("Calculating distance matrix...")
     dist_matrix, paths = graph.pairwise_shortest_paths(chests)
+    del graph
 
     unknown_distances = [i for i in range(len(chests)) if dist_matrix[0][i] >= config.UNKNOWN_PATH_COST]
     if len(unknown_distances) > 0:
         util.log("Couldn't calculate distances to chests:", [chests[i] for i in unknown_distances])
         # Remove them from the list of chests and the distance matrix
         chests = [chests[i] for i in range(len(chests)) if i not in unknown_distances]
-        dist_matrix = [[dist_matrix[i][j]
-                        for j in range(len(chests)) if j not in unknown_distances]
-                       for i in range(len(chests)) if i not in unknown_distances]
+        dist_matrix = np.delete(dist_matrix, unknown_distances, axis=0)
+        dist_matrix = np.delete(dist_matrix, unknown_distances, axis=1)
+
+    util.log("Writing distance matrix to tsp files.")
+    distances.save_as_tsp(dist_matrix)
 
     permutation = tsp_ortools.solve_tsp(dist_matrix)
     permutation = [chests[i] for i in permutation]

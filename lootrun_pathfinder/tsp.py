@@ -1,79 +1,79 @@
 import json
 from multiprocessing import Pool
-
-from python_tsp.heuristics import solve_tsp_simulated_annealing, solve_tsp_local_search
+from ortools.constraint_solver import pywrapcp
+from ortools.constraint_solver import routing_enums_pb2
 
 from lootrun_pathfinder import util
+from config import USE_CONCORDE
 
 
-def _init_worker(distance_matrix1):
-    global distance_matrix
-    distance_matrix = distance_matrix1
-
-
-def _simulated_annealing(**kwargs):
-    return solve_tsp_simulated_annealing(distance_matrix, **kwargs)
-
-
-def _local_search(**kwargs):
-    return solve_tsp_local_search(distance_matrix, **kwargs)
-
-
-
-# TODO keyboardinterrupt multiprocessing stuff here
-def solve_tsp(distance_matrix1):
-    with Pool(processes=4, initializer=_init_worker, initargs=(distance_matrix1,)) as pool:
-        util.log("Calculating first TSP permutation (simulated annealing)...")
-        proc_list = []
-        for i in range(4):
-            proc_list.append(
-                pool.apply_async(_simulated_annealing, kwds={"alpha": 0.99, "perturbation_scheme": "ps6"}))
-        permutations1 = [p.get() for p in proc_list]
-        min1 = min(permutations1, key=lambda t: t[1])
-        util.log("Distances:", [t[1] for t in permutations1])
-        util.log("Min distance: ", min1[1] / 10)
-
-        util.log("Calculating second TSP permutation (local search)...")
-        proc_list = []
-        for i in range(8):
-            proc_list.append(
-                pool.apply_async(_local_search,
-                                 kwds={"x0": permutations1[int(i // 2)][0], "perturbation_scheme": "ps4"}))
-        permutations2 = [p.get() for p in proc_list]
-        min2 = min(permutations2, key=lambda t: t[1])
-        util.log("Distances:", [t[1] for t in permutations2])
-        util.log("Min distance: ", min2[1] / 10)
-
-        util.log("Calculating third TSP permutation (local search)...")
-        proc_list = []
-        for i in range(8):
-            proc_list.append(
-                pool.apply_async(_local_search, kwds={"x0": permutations2[int(i)][0], "perturbation_scheme": "ps2"}))
-        permutations3 = [p.get() for p in proc_list]
-        min3 = min(permutations3, key=lambda t: t[1])
-        util.log("Distances:", [t[1] for t in permutations3])
-        util.log("Min distance: ", min3[1] / 10)
-
-        util.log("Calculating fourth TSP permutation (local search)...")
-        proc_list = []
-        for i in range(8):
-            proc_list.append(
-                pool.apply_async(_local_search, kwds={"x0": permutations3[i][0], "perturbation_scheme": "ps6"}))
-        permutations4 = [p.get() for p in proc_list]
-        min4 = min(permutations4, key=lambda t: t[1])
-        util.log("Distances:", [t[1] for t in permutations4])
-        util.log("Min distance: ", min4[1] / 10)
-
-    permutation, dist = min((min1, min3, min4), key=lambda t: t[1])
-    util.log(permutation, dist)
-
-    with open("../permutations.json", "w") as f:
-        json.dump(
-            {"p1": {int(d): p for p, d in permutations1}, "p2": {int(d): p for p, d in permutations2},
-             "p3": {int(d): p for p, d in permutations3}, "p4": {int(d): p for p, d in permutations4}},
-            f, indent=4)
-
+def _get_solution_ortools(manager, routing, solution):
+    """Prints solution on console and returns it."""
+    permutation = []
+    index = routing.Start(0)
+    plan_output = "Route:\n"
+    route_distance = 0
+    while not routing.IsEnd(index):
+        plan_output += f" {manager.IndexToNode(index)} ->"
+        permutation.append(manager.IndexToNode(index))
+        previous_index = index
+        index = solution.Value(routing.NextVar(index))
+        route_distance += routing.GetArcCostForVehicle(previous_index, index, 0)
+    plan_output += f" {manager.IndexToNode(index)}\n"
+    permutation.append(manager.IndexToNode(index))
+    plan_output += f"Route distance: {route_distance / 10} blocks\n"
+    print(plan_output)
     return permutation
+
+
+def solve_tsp_ortools(distance_matrix):
+    # Create the routing index manager.
+    manager = pywrapcp.RoutingIndexManager(
+        len(distance_matrix), 1, 0
+    )
+
+    # Create Routing Model.
+    routing = pywrapcp.RoutingModel(manager)
+
+    def distance_callback(from_index, to_index):
+        """Returns the distance between the two nodes."""
+        # Convert from routing variable Index to distance matrix NodeIndex.
+        from_node = manager.IndexToNode(from_index)
+        to_node = manager.IndexToNode(to_index)
+        return distance_matrix[from_node][to_node]
+
+    transit_callback_index = routing.RegisterTransitCallback(distance_callback)
+
+    # Define cost of each arc.
+    routing.SetArcCostEvaluatorOfAllVehicles(transit_callback_index)
+
+    # Setting first solution heuristic.
+    search_parameters = pywrapcp.DefaultRoutingSearchParameters()
+    search_parameters.first_solution_strategy = (
+        routing_enums_pb2.FirstSolutionStrategy.AUTOMATIC
+    )
+    search_parameters.local_search_metaheuristic = routing_enums_pb2.LocalSearchMetaheuristic.GUIDED_LOCAL_SEARCH
+    search_parameters.time_limit.seconds = 10
+
+    # Solve the problem.
+    solution = routing.SolveWithParameters(search_parameters)
+
+    # Print solution on console.
+    if solution:
+        return _get_solution_ortools(manager, routing, solution)
+    else:
+        return None
+
+
+def solve_tsp_concorde(distance_matrix):
+    raise NotImplementedError("Not implemented yet.")
+
+
+def solve_tsp(distance_matrix):
+    if USE_CONCORDE:
+        return solve_tsp_concorde(distance_matrix)
+    else:
+        return solve_tsp_ortools(distance_matrix)
 
 
 def read_sol(file, distmatrix):

@@ -26,10 +26,10 @@ PATHFINDING_BAD_HEIGHT_COST = 100
 PATHFINDING_UP_COST = 20  # horizontal costs are 10 for reference
 
 # other config
-SOLVE_TSP_EXTERNALLY: Final = True  # note: the method used to solve the tsp here uses a heuristic approach and is pretty slow
+USE_CONCORDE: Final = False  # note: if false, ortools is used, which returns a heuristic approximation and not the optimal solution
 LOOTRUN_PATH_TIMEOUT: Final = 360
 MULTITHREAD_CHUNKLOADING: Final = True
-UNKNOWN_PATH_COST = 1000000
+UNKNOWN_PATH_COST = 10000000
 PASSABLE_BLOCKS: Final = {"minecraft:air",
                           "minecraft:cave_air",
                           "minecraft:void_air",
