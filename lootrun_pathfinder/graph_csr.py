@@ -3,10 +3,9 @@ import numpy.typing as npt
 from scipy.sparse import csgraph
 from tqdm import tqdm
 
-import lootrun_pathfinder.distances
-from lootrun_pathfinder import util, block_mask, config, algorithms
+from lootrun_pathfinder import util, block_mask, config
 from lootrun_pathfinder.cython_methods.build_graph import build_graph
-from lootrun_pathfinder.cython_methods.shortest_path import astar
+from lootrun_pathfinder.cython_methods.shortest_path import astar, dijkstra
 from lootrun_pathfinder.point_3d import Point3D
 
 
@@ -92,11 +91,17 @@ class GraphCSR:
         start_idx = self.point_to_index(start)
         target_indices = [self.point_to_index(target) for target in targets]
 
-        distances, predecessors = astar(
+        # distances, predecessors = astar(
+        #     self.graph,
+        #     source_index=start_idx,
+        #     target_indices=target_indices,
+        #     reverse_index=self.reverse_index,
+        #     return_predecessors=True,
+        #     limit=limit
+        # )
+        distances, predecessors = dijkstra(
             self.graph,
             source_index=start_idx,
-            target_indices=target_indices,
-            reverse_index=self.reverse_index,
             return_predecessors=True,
             limit=limit
         )
