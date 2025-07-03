@@ -6,7 +6,7 @@ CircularBucketQueue::CircularBucketQueue(int max_weight)
     : num_buckets(max_weight + 1),
       curr_bucket(0),
       total_size(0),
-      buckets(num_buckets)
+      buckets(max_weight + 1)
 {}
 
 void CircularBucketQueue::push(const dist_index_pair_t& item) {
